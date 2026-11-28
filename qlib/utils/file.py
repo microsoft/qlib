@@ -3,7 +3,9 @@
 
 import os
 import shutil
+import tarfile
 import tempfile
+import zipfile
 import contextlib
 from typing import Optional, Text, IO, Union
 from pathlib import Path
@@ -92,6 +94,64 @@ def save_multiple_parts_file(filename, format="gztar"):
     os.rename(tar_file, file_path)
 
 
+def _is_within_directory(directory: Text, target: Text) -> bool:
+    directory = os.path.realpath(directory)
+    target = os.path.realpath(target)
+    try:
+        return os.path.commonpath([directory, target]) == directory
+    except ValueError:
+        # Different drives on Windows, or otherwise not comparable.
+        return False
+
+
+def _validate_archive_members(
+    archive_path: Text, format: Text, extract_dir: Text
+) -> None:
+    """Reject archive members that would escape ``extract_dir``.
+
+    ``shutil.unpack_archive`` gained a safe ``filter`` parameter in Python
+    3.12 (and in the security releases of older branches). This fallback keeps
+    the same guarantee on interpreters that do not have it yet.
+    """
+    if format == "zip":
+        with zipfile.ZipFile(archive_path) as zf:
+            for name in zf.namelist():
+                if not _is_within_directory(
+                    extract_dir, os.path.join(extract_dir, name)
+                ):
+                    raise ValueError("unsafe path in archive: {!r}".format(name))
+        return
+    if format not in ("tar", "gztar", "bztar", "xztar"):
+        raise ValueError("unsupported archive format: {!r}".format(format))
+    with tarfile.open(archive_path, "r:*") as tar:
+        for member in tar.getmembers():
+            member_path = os.path.join(extract_dir, member.name)
+            if not _is_within_directory(extract_dir, member_path):
+                raise ValueError("unsafe path in archive: {!r}".format(member.name))
+            if member.issym() or member.islnk():
+                link_path = os.path.join(os.path.dirname(member_path), member.linkname)
+                if os.path.isabs(member.linkname) or not _is_within_directory(
+                    extract_dir, link_path
+                ):
+                    raise ValueError(
+                        "unsafe link in archive: {!r} -> {!r}".format(
+                            member.name, member.linkname
+                        )
+                    )
+
+
+def _unpack_archive(archive_path: Text, format: Text, extract_dir: Text) -> None:
+    try:
+        # Python 3.12+ (and patched older versions) rejects absolute paths,
+        # ``..`` members and escaping links with filter="data".
+        shutil.unpack_archive(
+            archive_path, format=format, extract_dir=extract_dir, filter="data"
+        )
+    except TypeError:
+        _validate_archive_members(archive_path, format, extract_dir)
+        shutil.unpack_archive(archive_path, format=format, extract_dir=extract_dir)
+
+
 @contextlib.contextmanager
 def unpack_archive_with_buffer(buffer, format="gztar"):
     """Unpack archive with archive buffer
@@ -127,21 +187,26 @@ def unpack_archive_with_buffer(buffer, format="gztar"):
         fp.write(buffer)
         file_path = fp.name
 
+    tar_file = None
     try:
         tar_file = file_path + ".tar.gz"
         os.rename(file_path, tar_file)
         # Create dir
         os.makedirs(file_path)
-        shutil.unpack_archive(tar_file, format=format, extract_dir=file_path)
+        _unpack_archive(tar_file, format, file_path)
 
         # Return temp dir
         yield file_path
 
     except Exception as e:
+        # Do not swallow extraction errors: callers that continue after a
+        # failed unpack would act on a half-written directory (or on random
+        # model weights). Cleanup still runs in ``finally``.
         log.error(str(e))
+        raise
     finally:
         # Remove temp tar file
-        if os.path.exists(tar_file):
+        if tar_file is not None and os.path.exists(tar_file):
             os.unlink(tar_file)
 
         # Remove temp model dir
