@@ -174,6 +174,23 @@ class CalendarProvider(abc.ABC):
             H["c"][flag] = _calendar, _calendar_index
         return H["c"][flag]
 
+    def _get_calendar_datetime_index(self, freq, future=False):
+        """Load calendar as a ``pd.DatetimeIndex`` using memcache.
+
+        ``_get_calendar`` keeps the calendar as an object array of ``pd.Timestamp``. Indexing it and assigning the
+        result as a DataFrame index makes pandas infer the datetime dtype element by element, which is slow when it
+        happens once per instrument (see ``DatasetProvider.inst_calculator``). Converting once and caching avoids it.
+
+        Returns
+        -------
+        pd.DatetimeIndex
+            the same timestamps as ``_get_calendar(freq, future)[0]``.
+        """
+        flag = f"{freq}_future_{future}_datetime_index"
+        if flag not in H["c"]:
+            H["c"][flag] = pd.DatetimeIndex(self._get_calendar(freq, future)[0])
+        return H["c"][flag]
+
     def _uri(self, start_time, end_time, freq, future=False):
         """Get the uri of calendar generation task."""
         return hash_args(start_time, end_time, freq, future)
@@ -619,7 +636,9 @@ class DatasetProvider(abc.ABC):
         data = pd.DataFrame(obj)
         if not data.empty and not np.issubdtype(data.index.dtype, np.dtype("M")):
             # If the underlaying provides the data not in datetime format, we'll convert it into datetime format
-            _calendar = Cal.calendar(freq=freq)
+            # Index a cached DatetimeIndex instead of the object array of Timestamps returned by ``Cal.calendar``:
+            # the latter makes pandas infer the datetime dtype element by element for every instrument.
+            _calendar = Cal._get_calendar_datetime_index(freq=freq)
             data.index = _calendar[data.index.values.astype(int)]
         data.index.names = ["datetime"]
 
