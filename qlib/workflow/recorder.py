@@ -225,13 +225,22 @@ class Recorder:
 
     def list_metrics(self):
         """
-        List all the metrics of a recorder.
+        List the latest value of each metric in this run.
 
         Returns
         -------
         A dictionary of metrics that being stored.
         """
         raise NotImplementedError(f"Please implement the `list_metrics` method.")
+
+    def list_metric_histories(self, *keys: str):
+        """Return the logged observations for each requested metric.
+
+        With no keys, include every metric in this run. The result maps metric
+        names to lists of observations with a step, timestamp, and value.
+        Multiple observations can share a step.
+        """
+        raise NotImplementedError("Please implement the `list_metric_histories` method.")
 
     def list_params(self):
         """
@@ -528,6 +537,9 @@ class MLflowRecorder(Recorder):
     def list_metrics(self):
         run = self.client.get_run(self.id)
         return run.data.metrics
+
+    def list_metric_histories(self, *keys: str):
+        return {key: self.client.get_metric_history(self.id, key) for key in keys or self.list_metrics()}
 
     def list_params(self):
         run = self.client.get_run(self.id)

@@ -86,8 +86,14 @@ The ``Recorder`` class is responsible for a single recorder. It will handle some
 Here are some important APIs that are not included in the ``QlibRecorder``:
 
 .. autoclass:: qlib.workflow.recorder.Recorder
-    :members: list_artifacts, list_metrics, list_params, list_tags
+    :members: list_artifacts, list_metrics, list_metric_histories, list_params, list_tags
     :noindex:
+
+To inspect training and validation loss over time, request both histories from the run::
+
+    histories = recorder.list_metric_histories("loss/train", "loss/valid")
+    for point in histories["loss/train"]:
+        print(point.step, point.timestamp, point.value)
 
 For other interfaces such as `save_objects`, `load_object`, please refer to `Recorder API <../reference/api.html#recorder>`_.
 
