@@ -19,7 +19,7 @@ We will maintain a server and provide the data.
 You have to initialize you qlib with specific config for using the client-server framework.
 Here is a typical initialization process.
 
-qlib ``init`` commonly used parameters; ``nfs-common`` must be installed on the server where the client is located, execute: ``sudo apt install nfs-common``:
+qlib ``init`` commonly used parameters; ``nfs-common`` must be installed on the server where the client is located, execute: ``sudo apt install nfs-common`` (openSUSE: ``sudo zypper install nfs-client``):
     - ``provider_uri``: nfs-server path; the format is ``host: data_dir``, for example: ``172.23.233.89:/data2/gaochao/sync_qlib/qlib``. If using offline, it can be a local data directory
     - ``mount_path``: local data directory, ``provider_uri`` will be mounted to this directory
     - ``auto_mount``: whether to automatically mount ``provider_uri`` to ``mount_path`` during qlib ``init``; You can also mount it manually: sudo mount.nfs ``provider_uri`` ``mount_path``. If on PAI, it is recommended to set ``auto_mount=True``
