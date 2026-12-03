@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- `Serializable.load(path, safe=True)` opts in to the existing restricted pickle
+  loader, rejecting non-allowlisted globals without an unrestricted fallback.
+  It requires the pickle backend and rejects dill. The default remains
+  unrestricted for compatibility; pickle/dill files must come from trusted
+  sources and storage. See the [serialization guide](docs/advanced/serial.rst).
 - **BREAKING:** New source builds restrict recorder artifact loading by default.
   Reloading executable artifacts requires verified source/storage and explicit
   `trusted=True` (CLI: `--trusted=True`). Supported data-only reads and fresh
