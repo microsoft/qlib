@@ -27,7 +27,7 @@ from qlib.utils import (
     flatten_dict,
     init_instance_by_config,
 )
-from qlib.utils.paral import call_in_subproc
+from qlib.utils.paral import call_in_subproc as _call_in_subproc
 from qlib.utils.pickle_utils import validate_trusted
 from qlib.workflow import R
 from qlib.workflow.recorder import Recorder
@@ -278,7 +278,7 @@ class TrainerR(Trainer):
         for task in tqdm(tasks, desc="train tasks"):
             if self._call_in_subproc:
                 get_module_logger("TrainerR").info("running models in sub process (for forcing release memroy).")
-                train_func = call_in_subproc(train_func, C)
+                train_func = _call_in_subproc(train_func, C)
             rec = train_func(task, experiment_name, recorder_name=self.default_rec_name, **kwargs)
             rec.set_tags(**{self.STATUS_KEY: self.STATUS_BEGIN})
             recs.append(rec)
