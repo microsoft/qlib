@@ -1291,44 +1291,44 @@ DatasetD: DatasetProviderWrapper = Wrapper()
 D: BaseProviderWrapper = Wrapper()
 
 
-def register_all_wrappers(C):
+def register_all_wrappers(config):
     """register_all_wrappers"""
     logger = get_module_logger("data")
     module = get_module_by_module_path("qlib.data")
 
-    _calendar_provider = init_instance_by_config(C.calendar_provider, module)
-    if getattr(C, "calendar_cache", None) is not None:
-        _calendar_provider = init_instance_by_config(C.calendar_cache, module, provide=_calendar_provider)
+    _calendar_provider = init_instance_by_config(config.calendar_provider, module)
+    if getattr(config, "calendar_cache", None) is not None:
+        _calendar_provider = init_instance_by_config(config.calendar_cache, module, provide=_calendar_provider)
     register_wrapper(Cal, _calendar_provider, "qlib.data")
-    logger.debug(f"registering Cal {C.calendar_provider}-{C.calendar_cache}")
+    logger.debug(f"registering Cal {config.calendar_provider}-{config.calendar_cache}")
 
-    _instrument_provider = init_instance_by_config(C.instrument_provider, module)
+    _instrument_provider = init_instance_by_config(config.instrument_provider, module)
     register_wrapper(Inst, _instrument_provider, "qlib.data")
-    logger.debug(f"registering Inst {C.instrument_provider}")
+    logger.debug(f"registering Inst {config.instrument_provider}")
 
-    if getattr(C, "feature_provider", None) is not None:
-        feature_provider = init_instance_by_config(C.feature_provider, module)
+    if getattr(config, "feature_provider", None) is not None:
+        feature_provider = init_instance_by_config(config.feature_provider, module)
         register_wrapper(FeatureD, feature_provider, "qlib.data")
-        logger.debug(f"registering FeatureD {C.feature_provider}")
+        logger.debug(f"registering FeatureD {config.feature_provider}")
 
-    if getattr(C, "pit_provider", None) is not None:
-        pit_provider = init_instance_by_config(C.pit_provider, module)
+    if getattr(config, "pit_provider", None) is not None:
+        pit_provider = init_instance_by_config(config.pit_provider, module)
         register_wrapper(PITD, pit_provider, "qlib.data")
-        logger.debug(f"registering PITD {C.pit_provider}")
+        logger.debug(f"registering PITD {config.pit_provider}")
 
-    if getattr(C, "expression_provider", None) is not None:
+    if getattr(config, "expression_provider", None) is not None:
         # This provider is unnecessary in client provider
-        _eprovider = init_instance_by_config(C.expression_provider, module)
-        if getattr(C, "expression_cache", None) is not None:
-            _eprovider = init_instance_by_config(C.expression_cache, module, provider=_eprovider)
+        _eprovider = init_instance_by_config(config.expression_provider, module)
+        if getattr(config, "expression_cache", None) is not None:
+            _eprovider = init_instance_by_config(config.expression_cache, module, provider=_eprovider)
         register_wrapper(ExpressionD, _eprovider, "qlib.data")
-        logger.debug(f"registering ExpressionD {C.expression_provider}-{C.expression_cache}")
+        logger.debug(f"registering ExpressionD {config.expression_provider}-{config.expression_cache}")
 
-    _dprovider = init_instance_by_config(C.dataset_provider, module)
-    if getattr(C, "dataset_cache", None) is not None:
-        _dprovider = init_instance_by_config(C.dataset_cache, module, provider=_dprovider)
+    _dprovider = init_instance_by_config(config.dataset_provider, module)
+    if getattr(config, "dataset_cache", None) is not None:
+        _dprovider = init_instance_by_config(config.dataset_cache, module, provider=_dprovider)
     register_wrapper(DatasetD, _dprovider, "qlib.data")
-    logger.debug(f"registering DatasetD {C.dataset_provider}-{C.dataset_cache}")
+    logger.debug(f"registering DatasetD {config.dataset_provider}-{config.dataset_cache}")
 
-    register_wrapper(D, C.provider, "qlib.data")
-    logger.debug(f"registering D {C.provider}")
+    register_wrapper(D, config.provider, "qlib.data")
+    logger.debug(f"registering D {config.provider}")

@@ -264,6 +264,6 @@ if __name__ == "__main__":
 
     with open(args.config_path, "r") as input_stream:
         yaml = YAML(typ="safe", pure=True)
-        config = yaml.load(input_stream)
+        config_dict = yaml.load(input_stream)
 
-    main(config, run_training=not args.no_training, run_backtest=args.run_backtest)
+    main(config_dict, run_training=not args.no_training, run_backtest=args.run_backtest)
