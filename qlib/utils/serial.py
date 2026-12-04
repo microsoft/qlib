@@ -6,6 +6,7 @@ import dill
 from pathlib import Path
 from typing import Union
 from ..config import C
+from .pickle_utils import restricted_pickle_load
 
 
 class Serializable:
@@ -133,21 +134,38 @@ class Serializable:
             self.get_backend().dump(self, f, protocol=C.dump_protocol_version)
 
     @classmethod
-    def load(cls, filepath):
+    def load(cls, filepath, *, safe: bool = False):
         """
         Load the serializable class from a filepath.
 
+        Warning:
+            The default pickle/dill loader can execute arbitrary code. Only load
+            files from independently trusted sources and storage. The result
+            type check happens after deserialization and is not a security check.
+
         Args:
             filepath (str): the path of file
+            safe (bool): Opt in to the existing restricted pickle loader. Only
+                allowlisted globals are permitted, including in nested state.
+                Requires the pickle backend; dill is not supported. Defaults to
+                False for compatibility with custom Serializable subclasses.
+                This is not a sandbox or protection against resource exhaustion.
 
         Raises:
-            TypeError: the pickled file must be `type(cls)`
+            TypeError: safe must be a bool, and the loaded object must be an
+                instance of cls.
+            ValueError: safe=True requires the pickle backend.
+            pickle.UnpicklingError: restricted loading rejects a forbidden global.
 
         Returns:
             `type(cls)`: the instance of `type(cls)`
         """
+        if type(safe) is not bool:  # pylint: disable=unidiomatic-typecheck
+            raise TypeError("`safe` must be a bool")
+        if safe and cls.pickle_backend != "pickle":
+            raise ValueError("safe=True requires the 'pickle' backend; dill is not supported.")
         with open(filepath, "rb") as f:
-            object = cls.get_backend().load(f)
+            object = restricted_pickle_load(f) if safe else cls.get_backend().load(f)
         if isinstance(object, cls):
             return object
         else:
