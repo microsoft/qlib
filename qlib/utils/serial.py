@@ -160,7 +160,7 @@ class Serializable:
         Returns:
             `type(cls)`: the instance of `type(cls)`
         """
-        if type(safe) is not bool:
+        if type(safe) is not bool:  # pylint: disable=unidiomatic-typecheck
             raise TypeError("`safe` must be a bool")
         if safe and cls.pickle_backend != "pickle":
             raise ValueError("safe=True requires the 'pickle' backend; dill is not supported.")
