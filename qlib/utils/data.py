@@ -13,7 +13,7 @@ import pandas as pd
 from qlib.data.data import DatasetProvider
 
 
-def robust_zscore(x: pd.Series, zscore=False):
+def robust_zscore(x: pd.Series, zscore=False):  # pylint: disable=redefined-outer-name
     """Robust ZScore Normalization
 
     Use robust statistics for Z-Score normalization:

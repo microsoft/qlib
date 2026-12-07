@@ -205,6 +205,6 @@ builtins.isinstance_orig = builtins.isinstance
 builtins.isinstance = _isinstance
 
 if __name__ == "__main__":
-    sdf = SepDataFrame({}, join=None)
-    print(isinstance(sdf, (pd.DataFrame,)))
-    print(isinstance(sdf, pd.DataFrame))
+    demo_sdf = SepDataFrame({}, join=None)
+    print(isinstance(demo_sdf, (pd.DataFrame,)))
+    print(isinstance(demo_sdf, pd.DataFrame))
