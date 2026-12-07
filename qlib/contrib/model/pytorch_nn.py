@@ -35,6 +35,34 @@ from ...workflow import R
 from qlib.contrib.meta.data_selection.utils import ICLoss
 from torch.nn import DataParallel
 
+MODEL_STATE_FILENAME = "model.bin"
+
+
+def _find_model_state_file(model_dir):
+    """Locate the weights file inside an unpacked model directory.
+
+    New archives always store ``model.bin``. Archives written by older
+    versions used the basename of the caller's filename, so accept a single
+    ``model.bin*`` entry (or a single file of any name) as well.
+    """
+    files = [
+        name
+        for name in os.listdir(model_dir)
+        if os.path.isfile(os.path.join(model_dir, name))
+    ]
+    if MODEL_STATE_FILENAME in files:
+        return os.path.join(model_dir, MODEL_STATE_FILENAME)
+    legacy = [name for name in files if name.startswith(MODEL_STATE_FILENAME)]
+    if len(legacy) == 1:
+        return os.path.join(model_dir, legacy[0])
+    if len(files) == 1:
+        return os.path.join(model_dir, files[0])
+    raise FileNotFoundError(
+        "cannot find the model weights in the archive (expected {!r}, found {!r})".format(
+            MODEL_STATE_FILENAME, files
+        )
+    )
+
 
 class DNNModelPytorch(Model):
     """DNN Model
@@ -388,19 +416,21 @@ class DNNModelPytorch(Model):
 
     def save(self, filename, **kwargs):
         with save_multiple_parts_file(filename) as model_dir:
-            model_path = os.path.join(model_dir, os.path.split(model_dir)[-1])
+            # A fixed name keeps the archive independent of the caller's
+            # filename, so any archive can be loaded with the same lookup.
+            model_path = os.path.join(model_dir, MODEL_STATE_FILENAME)
             # Save model
             torch.save(self.dnn_model.state_dict(), model_path)
 
     def load(self, buffer, **kwargs):
         with unpack_archive_with_buffer(buffer) as model_dir:
-            # Get model name
-            _model_name = os.path.splitext(list(filter(lambda x: x.startswith("model.bin"), os.listdir(model_dir)))[0])[
-                0
-            ]
-            _model_path = os.path.join(model_dir, _model_name)
+            _model_path = _find_model_state_file(model_dir)
             # Load model
-            self.dnn_model.load_state_dict(torch.load(_model_path, map_location=self.device))
+            state_dict = torch.load(_model_path, map_location=self.device)
+            self.dnn_model.load_state_dict(state_dict)
+        # Mark fitted only after a successful load. A failed unpack or a bad
+        # state dict now raises instead of leaving the model "fitted" with
+        # randomly initialized weights.
         self.fitted = True
 
 
