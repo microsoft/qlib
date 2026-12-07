@@ -24,7 +24,10 @@ import baostock as bs
 
 from qlib.utils.pickle_utils import restricted_pickle_load
 
-HS_SYMBOLS_URL = "http://app.finance.ifeng.com/hq/list.php?type=stock_a&class={s_type}"
+# (connect, read) timeout in seconds for each request made by `get_hs_stock_symbols`
+HS_SYMBOLS_REQUEST_TIMEOUT = (10, 30)
+# number of attempts `get_hs_stock_symbols` makes before giving up
+HS_SYMBOLS_MAX_ATTEMPTS = 5
 
 CALENDAR_URL_BASE = "http://push2his.eastmoney.com/api/qt/stock/kline/get?secid={market}.{bench_code}&fields1=f1%2Cf2%2Cf3%2Cf4%2Cf5&fields2=f51%2Cf52%2Cf53%2Cf54%2Cf55%2Cf56%2Cf57%2Cf58&klt=101&fqt=0&beg=19900101&end=20991231"
 SZSE_CALENDAR_URL = "http://www.szse.cn/api/report/exchange/onepersistenthour/monthList?month={month}&random={random}"
@@ -216,7 +219,7 @@ def get_hs_stock_symbols() -> list:
         while True:
             params["pn"] = page
             try:
-                resp = requests.get(base_url, params=params, timeout=None)
+                resp = requests.get(base_url, params=params, timeout=HS_SYMBOLS_REQUEST_TIMEOUT)
                 resp.raise_for_status()
                 data = resp.json()
 
@@ -252,9 +255,6 @@ def get_hs_stock_symbols() -> list:
                 logger.warning("An error occurred while extracting data from the response.")
                 raise
 
-        if len(_symbols) < 3900:
-            raise ValueError("The complete list of stocks is not available.")
-
         # Add suffix after the stock code to conform to yahooquery standard, otherwise the data will not be fetched.
         _symbols = [
             _symbol + ".ss" if _symbol.startswith("6") else _symbol + ".sz" if _symbol.startswith(("0", "3")) else None
@@ -266,11 +266,23 @@ def get_hs_stock_symbols() -> list:
 
     if _HS_SYMBOLS is None:
         symbols = set()
-        _retry = 60
-        # It may take multiple times to get the complete
-        while len(symbols) < MINIMUM_SYMBOLS_NUM:
-            symbols |= _get_symbol()
-            time.sleep(3)
+        # It may take multiple attempts to get the complete list, so partial results are accumulated.
+        # The number of attempts is bounded so that a broken network or data source fails loudly
+        # instead of retrying forever.
+        for _attempt in range(1, HS_SYMBOLS_MAX_ATTEMPTS + 1):
+            try:
+                symbols |= _get_symbol()
+            except requests.exceptions.RequestException as e:
+                logger.warning(f"get_hs_stock_symbols: attempt {_attempt}/{HS_SYMBOLS_MAX_ATTEMPTS} failed: {e}")
+            if len(symbols) >= MINIMUM_SYMBOLS_NUM:
+                break
+            if _attempt < HS_SYMBOLS_MAX_ATTEMPTS:
+                time.sleep(3)
+        if len(symbols) < MINIMUM_SYMBOLS_NUM:
+            raise ValueError(
+                f"The complete list of stocks is not available: got {len(symbols)} symbols after "
+                f"{HS_SYMBOLS_MAX_ATTEMPTS} attempts, expected at least {MINIMUM_SYMBOLS_NUM}."
+            )
 
         symbol_cache_path = Path("~/.cache/hs_symbols_cache.pkl").expanduser().resolve()
         symbol_cache_path.parent.mkdir(parents=True, exist_ok=True)
