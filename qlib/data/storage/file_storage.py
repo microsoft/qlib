@@ -1,6 +1,7 @@
 # Copyright (c) Microsoft Corporation.
 # Licensed under the MIT License.
 
+import os
 import struct
 from pathlib import Path
 from typing import Iterable, Union, Dict, Mapping, Tuple, List
@@ -344,7 +345,8 @@ class FileFeatureStorage(FileStorageMixin, FeatureStorage):
         return self.start_index + len(self) - 1
 
     def __getitem__(self, i: Union[int, slice]) -> Union[Tuple[int, float], pd.Series]:
-        if not self.uri.exists():
+        uri = self.uri
+        if not uri.exists():
             if isinstance(i, int):
                 return None, None
             elif isinstance(i, slice):
@@ -352,9 +354,12 @@ class FileFeatureStorage(FileStorageMixin, FeatureStorage):
             else:
                 raise TypeError(f"type(i) = {type(i)}")
 
-        storage_start_index = self.start_index
-        storage_end_index = self.end_index
-        with self.uri.open("rb") as fp:
+        # Read the header and the file size from one open handle. ``start_index`` / ``end_index`` / ``__len__``
+        # would re-resolve ``self.uri`` and reopen the file several times per call, which dominates the cost
+        # when loading many short series (e.g. a cross-section of all instruments).
+        with uri.open("rb") as fp:
+            storage_start_index = int(np.frombuffer(fp.read(4), dtype="<f")[0])
+            storage_end_index = storage_start_index + os.fstat(fp.fileno()).st_size // 4 - 2
             if isinstance(i, int):
                 if storage_start_index > i:
                     raise IndexError(f"{i}: start index is {storage_start_index}")
