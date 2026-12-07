@@ -18,6 +18,8 @@ subsequent steps (including Bash retry steps). This excludes runner-preinstalled
 packages such as `pipx`, whose filelock requirement conflicts with Qlib's
 compatibility bound. `pip check` still validates all installed test dependencies;
 the runner's unrelated tools and Qlib's filelock bound are not modified.
+All three workflows upgrade the virtual environment's bundled pip before
+dependency installation so older interpreters can resolve current wheel tags.
 
 ## Why these bounds exist
 

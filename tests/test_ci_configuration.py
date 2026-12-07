@@ -130,10 +130,15 @@ class TestCIConfiguration(unittest.TestCase):
                 self.assertIn("VIRTUAL_ENV=", args[2])
                 setup = next(step for step in steps if "actions/setup-python@" in step.get("uses", ""))
                 self.assertLess(steps.index(setup), steps.index(isolation))
+                upgrade = next(step for step in steps if step["name"] == "Update pip to the latest version")
+                self.assertIn("python -m pip install --upgrade pip", upgrade["run"])
+                self.assertLess(steps.index(isolation), steps.index(upgrade))
                 for step in steps:
                     command = step.get("run", "") + step.get("with", {}).get("command", "")
                     if "pip install" in command or "make ci-install" in command or "pip check" in command:
                         self.assertLess(steps.index(isolation), steps.index(step), step["name"])
+                        if step is not upgrade:
+                            self.assertLess(steps.index(upgrade), steps.index(step), step["name"])
 
     def test_source_dependency_profiles_match_workflow_responsibilities(self):
         for name in ("test_qlib_from_source.yml", "test_qlib_from_source_slow.yml"):
