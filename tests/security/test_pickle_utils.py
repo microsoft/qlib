@@ -9,6 +9,7 @@ import pandas as pd
 import pytest
 
 from qlib.utils.pickle_utils import RestrictedUnpickler, get_safe_classes, restricted_pickle_loads
+from qlib.utils.serial import Serializable
 
 
 _BUSINESS_OFFSETS = [
@@ -312,3 +313,99 @@ def test_restricted_unpickler_preserves_masked_array(protocol):
 def test_masked_array_cannot_hide_executable_objects(protocol, monkeypatch):
     value = np.ma.array([_MaliciousPayload()], dtype=object, mask=[True])
     _assert_rejects_without_execution(value, protocol, monkeypatch)
+
+
+class _SerializableState(Serializable):
+    pass
+
+
+class _DillSerializableState(_SerializableState):
+    pickle_backend = "dill"
+
+
+def _unpickle_marker():
+    return "called"
+
+
+class _MarkerPayload:
+    def __reduce__(self):
+        return _unpickle_marker, ()
+
+
+@pytest.mark.parametrize("protocol", [4, 5])
+def test_serializable_safe_load_roundtrip(tmp_path, protocol):
+    from qlib.data.dataset.handler import DataHandler
+
+    handler = DataHandler.__new__(DataHandler)
+    Serializable.__init__(handler)
+    handler.values = np.arange(3)
+    path = tmp_path / "handler.pkl"
+    path.write_bytes(pickle.dumps(handler, protocol=protocol))
+
+    loaded = DataHandler.load(path, safe=True)
+    assert isinstance(loaded, DataHandler)
+    np.testing.assert_array_equal(loaded.values, handler.values)
+
+
+def test_serializable_safe_load_blocks_nested_execution(tmp_path, monkeypatch):
+    from qlib.data.dataset.handler import DataHandler
+
+    handler = DataHandler.__new__(DataHandler)
+    Serializable.__init__(handler)
+    handler.payload = _MarkerPayload()
+    path = tmp_path / "handler.pkl"
+    path.write_bytes(pickle.dumps(handler))
+    execute = Mock()
+    monkeypatch.setattr(f"{__name__}._unpickle_marker", execute)
+
+    with pytest.raises(pickle.UnpicklingError, match="Forbidden class: .*_unpickle_marker"):
+        DataHandler.load(path, safe=True)
+    execute.assert_not_called()
+
+
+@pytest.mark.parametrize("cls", [_SerializableState, _DillSerializableState])
+@pytest.mark.parametrize("kwargs", [{}, {"safe": False}], ids=["default", "explicit-unsafe"])
+def test_serializable_load_preserves_custom_class_backends(tmp_path, cls, kwargs):
+    value = cls()
+    value.state = {"count": 3}
+    if cls.pickle_backend == "dill":
+        value.callback = lambda x: x + 1
+    path = tmp_path / "state.pkl"
+    value.to_pickle(path)
+
+    loaded = cls.load(path, **kwargs)
+    assert isinstance(loaded, cls)
+    assert loaded.state == value.state
+    if cls.pickle_backend == "dill":
+        assert loaded.callback(2) == 3
+
+
+def test_serializable_safe_load_does_not_authorize_calling_class(tmp_path):
+    path = tmp_path / "custom.pkl"
+    _SerializableState().to_pickle(path)
+    with pytest.raises(pickle.UnpicklingError, match="Forbidden class: .*_SerializableState"):
+        _SerializableState.load(path, safe=True)
+
+
+def test_serializable_safe_load_checks_result_type(tmp_path):
+    path = tmp_path / "data.pkl"
+    path.write_bytes(pickle.dumps({"value": 1}))
+    with pytest.raises(TypeError, match="is not a valid"):
+        Serializable.load(path, safe=True)
+
+
+def test_serializable_safe_load_rejects_dill_before_opening_file(tmp_path):
+    with pytest.raises(ValueError, match="safe=True.*pickle"):
+        _DillSerializableState.load(tmp_path / "missing.pkl", safe=True)
+
+
+class _BoolLike:
+    @property
+    def __class__(self):
+        return bool
+
+
+@pytest.mark.parametrize("safe", [None, 1, "False", _BoolLike()])
+def test_serializable_load_requires_boolean_safe(tmp_path, safe):
+    with pytest.raises(TypeError, match="`safe` must be a bool"):
+        Serializable.load(tmp_path / "missing.pkl", safe=safe)

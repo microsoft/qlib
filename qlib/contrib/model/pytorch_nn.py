@@ -376,7 +376,7 @@ class DNNModelPytorch(Model):
         if return_cpu:
             preds = np.concatenate([pr.cpu().numpy() for pr in preds])
         else:
-            preds = torch.cat(preds, axis=0)
+            preds = torch.cat(preds, dim=0)
         return preds
 
     def predict(self, dataset: DatasetH, segment: Union[Text, slice] = "test"):

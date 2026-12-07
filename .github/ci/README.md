@@ -12,6 +12,15 @@ lockfile. The workflows run `pip check` and always print installed versions for
 future diagnosis. They retain all 25 OS/Python combinations per workflow and
 disable matrix fail-fast so that one failure does not hide the others.
 
+Each job creates a virtual environment under `RUNNER_TEMP` immediately after
+Python setup and exports its executable directory through `GITHUB_PATH` for
+subsequent steps (including Bash retry steps). This excludes runner-preinstalled
+packages such as `pipx`, whose filelock requirement conflicts with Qlib's
+compatibility bound. `pip check` still validates all installed test dependencies;
+the runner's unrelated tools and Qlib's filelock bound are not modified.
+All three workflows upgrade the virtual environment's bundled pip before
+dependency installation so older interpreters can resolve current wheel tags.
+
 ## Why these bounds exist
 
 | Dependency | Constraint | Failure addressed |

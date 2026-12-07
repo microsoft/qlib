@@ -38,6 +38,10 @@ jobs:
       with:
         python-version: ${{ matrix.python-version }}
 
+    - name: Create isolated Python environment
+      run: |
+        python -c "import os, pathlib, venv; root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'qlib-venv'; venv.create(root, with_pip=True); scripts = root / ('Scripts' if os.name == 'nt' else 'bin'); pathlib.Path(os.environ['GITHUB_PATH']).open('a').write(str(scripts) + '\n'); pathlib.Path(os.environ['GITHUB_ENV']).open('a').write('VIRTUAL_ENV=' + str(root) + '\n')"
+
     - name: Update pip to the latest version
       run: |
         python -m pip install --upgrade pip

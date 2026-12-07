@@ -114,6 +114,32 @@ class TestCIConfiguration(unittest.TestCase):
                     self.assertNotIn("continue-on-error", step)
                     self.assertNotIn("continue_on_error", step.get("with", {}))
 
+    def test_python_environment_is_isolated_before_dependency_installs(self):
+        for name, workflow in self.workflows.items():
+            with self.subTest(workflow=name):
+                steps = workflow["jobs"]["build"]["steps"]
+                isolation = next(step for step in steps if step["name"] == "Create isolated Python environment")
+                command = isolation["run"].strip()
+                args = shlex.split(command)
+                self.assertEqual(args[:2], ["python", "-c"])
+                ast.parse(args[2])
+                self.assertIn("venv.create(root, with_pip=True)", args[2])
+                self.assertNotIn("system_site_packages=True", args[2])
+                self.assertIn("GITHUB_PATH", args[2])
+                self.assertIn("GITHUB_ENV", args[2])
+                self.assertIn("VIRTUAL_ENV=", args[2])
+                setup = next(step for step in steps if "actions/setup-python@" in step.get("uses", ""))
+                self.assertLess(steps.index(setup), steps.index(isolation))
+                upgrade = next(step for step in steps if step["name"] == "Update pip to the latest version")
+                self.assertIn("python -m pip install --upgrade pip", upgrade["run"])
+                self.assertLess(steps.index(isolation), steps.index(upgrade))
+                for step in steps:
+                    command = step.get("run", "") + step.get("with", {}).get("command", "")
+                    if "pip install" in command or "make ci-install" in command or "pip check" in command:
+                        self.assertLess(steps.index(isolation), steps.index(step), step["name"])
+                        if step is not upgrade:
+                            self.assertLess(steps.index(upgrade), steps.index(step), step["name"])
+
     def test_source_dependency_profiles_match_workflow_responsibilities(self):
         for name in ("test_qlib_from_source.yml", "test_qlib_from_source_slow.yml"):
             with self.subTest(workflow=name):

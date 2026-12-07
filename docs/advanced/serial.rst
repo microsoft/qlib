@@ -18,6 +18,48 @@ However, users can use ``config`` method or override ``default_dump_all`` attrib
 
 Users can also override ``pickle_backend`` attribute to choose a pickle backend. The supported value is "pickle" (default and common) and "dill" (dump more things such as function, more information in `here <https://pypi.org/project/dill/>`_).
 
+Loading and trust boundaries
+============================
+
+.. warning::
+
+    ``Serializable.load(path)`` and ``Serializable.load(path, safe=False)`` use
+    the selected pickle/dill backend without restricting code execution. Treat
+    these files as executable Python code: load them only when their source
+    and storage are independently trusted. A successful result type check
+    occurs after deserialization and does not make the file safe.
+    Recorder/workflow ``trusted`` settings do not authorize or protect this API.
+    See :ref:`artifact_loading_migration` for the separate recorder policy.
+
+To opt in to Qlib's existing restricted pickle loader, use the keyword-only
+``safe=True`` argument:
+
+.. code-block:: Python
+
+    from qlib.data.dataset.handler import DataHandler
+
+    handler = DataHandler.load("handler.pkl", safe=True)
+
+The root class and every global referenced by nested state must be on the
+allowlist in ``qlib.utils.pickle_utils``. Calling a subclass's ``load`` method
+does not authorize that class automatically. This works only for supported
+pickle objects, not arbitrary models, processors or custom ``Serializable``
+subclasses. A forbidden global raises ``pickle.UnpicklingError``; there is no
+fallback to unrestricted loading. Do not retry with ``safe=False`` merely to
+silence this error.
+
+``safe=True`` requires ``pickle_backend = "pickle"``. Selecting ``dill`` raises
+``ValueError`` before opening the file. The default remains ``safe=False`` for
+compatibility with existing custom classes and dill files; existing callers do
+not become restricted automatically. Other public artifact APIs retain their
+separate ``trusted`` argument.
+
+Restricted loading is defense in depth, not a sandbox or protection against
+resource exhaustion. Keep the local Python environment and allowlisted
+implementations trusted. Adding classes through ``add_safe_class`` extends the
+trust boundary and requires reviewing their reconstruction and state-loading
+behavior; never allow a class solely because an input file requests it.
+
 Example
 =======
 ``Qlib``'s serializable class includes  ``DataHandler``, ``DataSet``, ``Processor`` and ``Model``, etc., which are subclass of  ``qlib.utils.serial.Serializable``.

@@ -438,5 +438,5 @@ class IGMTFModel(nn.Module):
 
         agg_out = torch.sparse.mm(cos_similarity, self.project2(sample_train_hidden))
         # out = self.fc_out(out).squeeze()
-        out = self.fc_out_pred(torch.cat([mini_batch_out, agg_out], axis=1)).squeeze()
+        out = self.fc_out_pred(torch.cat([mini_batch_out, agg_out], dim=1)).squeeze()
         return out
