@@ -536,6 +536,8 @@ Dataset plays a very important role in Quant. Here is a list of the datasets bui
 [Here](https://qlib.readthedocs.io/en/latest/advanced/alpha.html) is a tutorial to build dataset with `Qlib`.
 Your PR to build new Quant dataset is highly welcomed.
 
+For AI-assisted fundamental data research on US equities, you can also query official filings and XBRL facts with the free zero-key [SEC EDGAR Filings 10-K/8-K MCP](https://mcpstamp.com/free-servers/sec-edgar-filings-10k-8k-mcp/) ([source](https://github.com/theluckystrike/sec-edgar-filings-10k-8k-mcp)).
+
 
 # Learning Framework
 Qlib is high customizable and a lot of its components are learnable.
