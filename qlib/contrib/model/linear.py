@@ -94,10 +94,12 @@ class LinearModel(Model):
         self.intercept_ = model.intercept_
 
     def _fit_nnls(self, X, y, w=None):
-        if w is not None:
-            raise NotImplementedError("TODO: support nnls with weight")  # TODO
         if self.fit_intercept:
             X = np.c_[X, np.ones(len(X))]  # NOTE: mem copy
+        if w is not None:
+            # min_w sum_i weight_i * (y_i - X_i w)^2 is a plain nnls after scaling each sample by sqrt(weight_i)
+            w_sqrt = np.sqrt(w)
+            X, y = X * w_sqrt[:, np.newaxis], y * w_sqrt  # NOTE: mem copy
         coef = nnls(X, y)[0]
         if self.fit_intercept:
             self.coef_ = coef[:-1]
