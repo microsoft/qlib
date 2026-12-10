@@ -153,8 +153,8 @@ def create_account_instance(
         init_cash = account
         position_dict = {}
     elif isinstance(account, dict):
-        init_cash = account.pop("cash")
-        position_dict = account
+        position_dict = account.copy()  # avoid removing "cash" from the caller's dict
+        init_cash = position_dict.pop("cash")
     else:
         raise ValueError("account must be in (int, float, dict)")
 
