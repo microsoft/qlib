@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import copy
 from datetime import timedelta
 from typing import Any, Dict, List, Union
 
@@ -262,10 +263,10 @@ class Position(BasePosition):
         """
         super().__init__()
 
-        # NOTE: The position dict must be copied!!!
-        # Otherwise the initial value
+        # NOTE: The position dict (including the nested dict of each stock) must be copied!!!
+        # Otherwise the initial value passed in by the caller will be changed when the position is updated.
         self.init_cash = cash
-        self.position = position_dict.copy()
+        self.position = copy.deepcopy(position_dict)
         for stock, value in self.position.items():
             if isinstance(value, int):
                 self.position[stock] = {"amount": value}
