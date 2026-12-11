@@ -222,7 +222,7 @@ class ADARNN(Model):
         res["icir"] = ic.mean() / ic.std()
         res["ric"] = rank_ic.mean()
         res["ricir"] = rank_ic.mean() / rank_ic.std()
-        res["mse"] = -(pred["label"] - pred["score"]).mean()
+        res["mse"] = -((pred["label"] - pred["score"]) ** 2).mean()
         res["loss"] = res["mse"]
         return res
 
