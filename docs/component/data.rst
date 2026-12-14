@@ -248,6 +248,56 @@ Checking the health of the data
 
             python scripts/check_data_health.py check_data --qlib_dir ~/.qlib/qlib_data/cn_data --freq 1min --missing_data_num 35806 --large_step_threshold_volume 3205452000000 --large_step_threshold_price 0.91
 
+Intraday adjustment factors
+---------------------------
+
+A factor can apply to a five-minute bar before it is **known** to your system.
+For example, when daily data are available, ``calc_adjusted_price`` in
+``scripts/data_collector/utils.py`` divides the adjusted daily close by the
+last valid intraday close for that date. This aligns historical data; it
+does not tell you which factor was available at an earlier decision time.
+
+Keep the raw bars and record each factor revision with its instrument,
+effective period and availability timestamp. For each completed bar, use
+only revisions that apply to it and were available by the decision time.
+If none is available, you can defer the adjusted feature. Carrying
+yesterday's factor across a split can create an artificial return.
+
+Here is a synthetic example for one instrument and one session, in exchange
+local time. The raw bar ending at 09:35 is already available at 09:36.
+Both revisions apply to this bar and are listed in order of arrival.
+These times are illustrative. For multiple sessions, use full timestamps
+with time zones and the appropriate trading calendar.
+
+.. code-block:: pycon
+
+    >>> from datetime import time
+    >>> raw_close, raw_volume = 50, 200
+    >>> revisions = [(time(9, 37), 1.0), (time(16, 0), 2.0)]
+    >>> def adjusted_as_of(cutoff):
+    ...     for available_at, factor in reversed(revisions):
+    ...         if available_at <= cutoff:
+    ...             return raw_close * factor, raw_volume / factor
+    ...     return None
+    ...
+    >>> adjusted_as_of(time(9, 36)) is None
+    True
+    >>> adjusted_as_of(time(9, 40))  # provisional
+    (50.0, 200.0)
+    >>> adjusted_as_of(time(16, 0))  # same bar, reconciled
+    (100.0, 100.0)
+
+This follows the collector's convention: multiply all four raw prices by
+the same positive factor and divide raw volume by it. Check your feed's
+basis first: prices may already reflect splits. An ex-dividend adjustment
+can also change the price factor without changing the share count, so
+adjusted volume need not be the number of shares traded.
+
+For a historical correction, recompute affected bars and derived features
+from the raw inputs. Keep the original snapshot for replay: joining the
+reconciled factor by date alone would give the 09:40 decision information
+that arrived at 16:00.
+
 Stock Pool (Market)
 -------------------
 
