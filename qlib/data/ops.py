@@ -1371,8 +1371,11 @@ class EMA(Rolling):
         def exp_weighted_mean(x):
             a = 1 - 2 / (1 + len(x))
             w = a ** np.arange(len(x))[::-1]
+            # Keep the time positions, but normalize over observed values only.
+            valid = ~np.isnan(x)
+            w = w[valid]
             w /= w.sum()
-            return np.nansum(w * x)
+            return np.sum(w * x[valid])
 
         if self.N == 0:
             series = series.expanding(min_periods=1).apply(exp_weighted_mean, raw=True)
