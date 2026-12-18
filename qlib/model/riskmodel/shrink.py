@@ -167,23 +167,22 @@ class ShrinkCovEstimator(RiskModel):
     def _get_shrink_param_oas(self, X: np.ndarray, S: np.ndarray, F: np.ndarray) -> float:
         """Oracle Approximating Shrinkage Estimator
 
-        This method uses the following formula to estimate the `alpha`
-        parameter for the shrink covariance estimator:
+        Equation (23) of [4] gives the shrinkage intensity:
             A = (1 - 2 / p) * trace(S^2) + trace^2(S)
             B = (n + 1 - 2 / p) * (trace(S^2) - trace^2(S) / p)
-            alpha = A / B
-        where `n`, `p` are the dim of observations and variables respectively.
+            alpha = min(A / B, 1)
+        where `n` and `p` are the numbers of observations and variables, respectively.
         """
         trS2 = np.sum(S**2)
         tr2S = np.trace(S) ** 2
 
         n, p = X.shape
 
-        A = (1 - 2 / p) * (trS2 + tr2S)
-        B = (n + 1 - 2 / p) * (trS2 + tr2S / p)
-        alpha = A / B
+        A = (1 - 2 / p) * trS2 + tr2S
+        B = (n + 1 - 2 / p) * (trS2 - tr2S / p)
 
-        return alpha
+        # Cap before dividing: B vanishes when S already equals the target.
+        return 1.0 if B <= A else A / B
 
     def _get_shrink_param_lw_const_var(self, X: np.ndarray, S: np.ndarray, F: np.ndarray) -> float:
         """Ledoit-Wolf Shrinkage Estimator (Constant Variance)
