@@ -274,7 +274,7 @@ class TCN(Model):
         preds = []
 
         for data in test_loader:
-            feature = data[:, :, 0:-1].to(self.device)
+            feature = data[:, :, :-1].transpose(1, 2).to(self.device)
 
             with torch.no_grad():
                 pred = self.TCN_model(feature.float()).detach().cpu().numpy()
