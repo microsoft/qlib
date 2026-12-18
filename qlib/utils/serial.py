@@ -106,12 +106,14 @@ class Serializable:
                 raise KeyError(f"Unknown parameter: {k}")
 
         if recursive:
-            for obj in self.__dict__.values():
-                # set flag to prevent endless loop
-                self.__dict__[self.FLAG_KEY] = True
-                if isinstance(obj, Serializable) and self.FLAG_KEY not in obj.__dict__:
-                    obj.config(recursive=True, **kwargs)
-                del self.__dict__[self.FLAG_KEY]
+            # set flag to prevent endless loop
+            self.__dict__[self.FLAG_KEY] = True
+            try:
+                for obj in list(self.__dict__.values()):
+                    if isinstance(obj, Serializable) and self.FLAG_KEY not in obj.__dict__:
+                        obj.config(recursive=True, **kwargs)
+            finally:
+                self.__dict__.pop(self.FLAG_KEY, None)
 
     def to_pickle(self, path: Union[Path, str], **kwargs):
         """
