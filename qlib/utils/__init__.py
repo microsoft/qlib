@@ -900,10 +900,11 @@ def auto_filter_kwargs(func: Callable, warning=True) -> Callable:
 
     def _func(*args, **kwargs):
         spec = inspect.getfullargspec(func)
+        supported_args = set(spec.args) | set(spec.kwonlyargs)
         new_kwargs = {}
         for k, v in kwargs.items():
             # if `func` don't accept variable keyword arguments like `**kwargs` and have not according named arguments
-            if spec.varkw is None and k not in spec.args:
+            if spec.varkw is None and k not in supported_args:
                 if warning:
                     log.warning(f"The parameter `{k}` with value `{v}` is ignored.")
             else:
