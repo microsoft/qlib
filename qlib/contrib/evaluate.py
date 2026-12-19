@@ -104,9 +104,9 @@ def indicator_analysis(df, method="mean"):
                 - 'pa' is the price advantage in trade indicators
                 - 'pos' is the positive rate in trade indicators
                 - 'ffr' is the fulfill rate in trade indicators
-            - 'count' is the order count used for the positive rate and the default weights
+                - 'count' is the order count used for the positive rate and the default weights
             Optional fields:
-            - 'deal_amount' is the total deal amount, only necessary when method is 'amount_weighted'
+                - 'deal_amount' is the total deal amount, only necessary when method is 'amount_weighted'
                 - 'value' is the total trade value, only necessary when method is 'value_weighted'
 
         index: Index(datetime)
