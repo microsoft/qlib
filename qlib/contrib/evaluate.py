@@ -99,13 +99,14 @@ def indicator_analysis(df, method="mean"):
     Parameters
     ----------
     df : pandas.DataFrame
-        columns: like ['pa', 'pos', 'ffr', 'deal_amount', 'value'].
+        columns: like ['pa', 'pos', 'ffr', 'count', 'deal_amount', 'value'].
             Necessary fields:
                 - 'pa' is the price advantage in trade indicators
                 - 'pos' is the positive rate in trade indicators
                 - 'ffr' is the fulfill rate in trade indicators
+                - 'count' is the order count used for the positive rate and the default weights
             Optional fields:
-                - 'deal_amount' is the total deal deal_amount, only necessary when method is 'amount_weighted'
+                - 'deal_amount' is the total deal amount, only necessary when method is 'amount_weighted'
                 - 'value' is the total trade value, only necessary when method is 'value_weighted'
 
         index: Index(datetime)
@@ -123,21 +124,21 @@ def indicator_analysis(df, method="mean"):
     pd.DataFrame
         statistical value of each trade indicators
     """
-    weights_dict = {
-        "mean": df["count"],
-        "amount_weighted": df["deal_amount"].abs(),
-        "value_weighted": df["value"].abs(),
-    }
-    if method not in weights_dict:
+    if method == "mean":
+        weights = df["count"]
+    elif method == "amount_weighted":
+        weights = df["deal_amount"].abs()
+    elif method == "value_weighted":
+        weights = df["value"].abs()
+    else:
         raise ValueError(f"indicator_analysis method {method} is not supported!")
 
     # statistic pa/ffr indicator
     indicators_df = df[["ffr", "pa"]]
-    weights = weights_dict.get(method)
     res = indicators_df.mul(weights, axis=0).sum() / weights.sum()
 
     # statistic pos
-    weights = weights_dict.get("mean")
+    weights = df["count"]
     res.loc["pos"] = df["pos"].mul(weights).sum() / weights.sum()
     res = res.to_frame("value")
     return res
