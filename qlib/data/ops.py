@@ -1371,8 +1371,16 @@ class EMA(Rolling):
         def exp_weighted_mean(x):
             a = 1 - 2 / (1 + len(x))
             w = a ** np.arange(len(x))[::-1]
+            # Missing observations must drop out of BOTH the numerator and the
+            # denominator: np.nansum(w * x) loses the contribution of a NaN to
+            # the numerator while w.sum() keeps its weight, which dilutes the
+            # average of the observed values (microsoft/qlib#2434).
+            valid = ~(x != x)  # observed-value mask; NaN-safe and int-dtype safe
+            if not valid.any():
+                return np.nan
+            w = w[valid]
             w /= w.sum()
-            return np.nansum(w * x)
+            return (w * x[valid]).sum()
 
         if self.N == 0:
             series = series.expanding(min_periods=1).apply(exp_weighted_mean, raw=True)
