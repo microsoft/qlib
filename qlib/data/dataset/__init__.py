@@ -418,9 +418,8 @@ class TSDataSampler:
             flt_data = flt_data.swaplevel()
             flt_data = flt_data.reindex(self.data_index).fillna(False).astype(bool)
             self.flt_data = flt_data.values
-            self.idx_map = self.flt_idx_map(self.flt_data, self.idx_map)
+            self.idx_map = self.idx_map[self.flt_data]
             self.data_index = self.data_index[np.where(self.flt_data)[0]]
-        self.idx_map = self.idx_map2arr(self.idx_map)
         self.idx_map, self.data_index = self.slice_idx_map_and_data_index(
             self.idx_map, self.idx_df, self.data_index, start, end
         )
@@ -445,35 +444,6 @@ class TSDataSampler:
         time_flter_idx = (idx_map[:, 0] < end_row_idx) & (idx_map[:, 0] >= start_row_idx)
         return idx_map[time_flter_idx], data_index[time_flter_idx]
 
-    @staticmethod
-    def idx_map2arr(idx_map):
-        # pytorch data sampler will have better memory control without large dict or list
-        # - https://github.com/pytorch/pytorch/issues/13243
-        # - https://github.com/airctic/icevision/issues/613
-        # So we convert the dict into int array.
-        # The arr_map is expected to behave the same as idx_map
-
-        dtype = np.int32
-        # set a index out of bound to indicate the none existing
-        no_existing_idx = (np.iinfo(dtype).max, np.iinfo(dtype).max)
-
-        max_idx = max(idx_map.keys())
-        arr_map = []
-        for i in range(max_idx + 1):
-            arr_map.append(idx_map.get(i, no_existing_idx))
-        arr_map = np.array(arr_map, dtype=dtype)
-        return arr_map
-
-    @staticmethod
-    def flt_idx_map(flt_data, idx_map):
-        idx = 0
-        new_idx_map = {}
-        for i, exist in enumerate(flt_data):
-            if exist:
-                new_idx_map[idx] = idx_map[i]
-                idx += 1
-        return new_idx_map
-
     def get_index(self):
         """
         Get the pandas index of the data, it will be useful in following scenarios
@@ -487,7 +457,7 @@ class TSDataSampler:
             setattr(self, k, v)
 
     @staticmethod
-    def build_index(data: pd.DataFrame) -> Tuple[pd.DataFrame, dict]:
+    def build_index(data: pd.DataFrame) -> Tuple[pd.DataFrame, np.ndarray]:
         """
         The relation of the data
 
@@ -506,7 +476,7 @@ class TSDataSampler:
 
         Returns
         -------
-        Tuple[pd.DataFrame, dict]:
+        Tuple[pd.DataFrame, np.ndarray]:
             1) the first element:  reshape the original index into a <datetime(row), instrument(column)> 2D dataframe
                 instrument SH600000 SH600008 SH600009 SH600010 SH600011 SH600015  ...
                 datetime
@@ -514,7 +484,7 @@ class TSDataSampler:
                 2017-01-04        1      243      474      718      NaN      975  ...
                 2017-01-05        2      244      475      719      NaN      976  ...
                 2017-01-06        3      245      476      720      NaN      977  ...
-            2) the second element:  {<original index>: <row, col>}
+            2) the second element:  an int32 array whose i-th line is the <row, col> of the i-th line of `data`
         """
         # object incase of pandas converting int to float
         idx_df = pd.Series(range(data.shape[0]), index=data.index, dtype=object)
@@ -522,11 +492,11 @@ class TSDataSampler:
         # NOTE: the correctness of `__getitem__` depends on columns sorted here
         idx_df = lazy_sort_index(idx_df, axis=1).T
 
-        idx_map = {}
-        for i, (_, row) in enumerate(idx_df.iterrows()):
-            for j, real_idx in enumerate(row):
-                if not np.isnan(real_idx):
-                    idx_map[real_idx] = (i, j)
+        idx_arr = idx_df.values.astype(np.float64)
+        rows, cols = np.nonzero(~np.isnan(idx_arr))
+        # an index out of bound indicates the none existing
+        idx_map = np.full((data.shape[0], 2), np.iinfo(np.int32).max, dtype=np.int32)
+        idx_map[idx_arr[rows, cols].astype(np.int64)] = np.column_stack((rows, cols))
         return idx_df, idx_map
 
     @property

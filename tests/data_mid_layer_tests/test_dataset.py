@@ -146,6 +146,26 @@ class TestTSDataSampler(unittest.TestCase):
         self.assertEqual(dataset[0][1], dataset[1][0])
         self.assertEqual(dataset[0][2], dataset[1][1])
 
+    def test_TSDataSampler_missing_and_filtered(self):
+        """
+        Samples should match the raw data when some <datetime, instrument> pairs are missing or filtered out
+        """
+        dates = pd.date_range("2000-01-01", periods=12)
+        instruments = ["000003", "000001", "000002"]
+        index = pd.MultiIndex.from_product([dates, instruments], names=["datetime", "instrument"])
+        df = pd.DataFrame({"factor": np.arange(len(index), dtype=float)}, index=index)
+        df = df[np.arange(len(df)) % 5 != 0]
+        flt = df["factor"] % 3 != 0
+        wide = df["factor"].unstack()
+
+        for flt_data in [None, flt]:
+            dataset = TSDataSampler(df.copy(), dates[2], dates[-2], step_len=3, flt_data=flt_data)
+            expected = df if flt_data is None else df[flt_data]
+            expected = expected.loc[dates[2] : dates[-2]]
+            self.assertEqual(sorted(dataset.get_index()), sorted(expected.index))
+            for i, (date, inst) in enumerate(dataset.get_index()):
+                np.testing.assert_array_equal(dataset[i][:, 0], wide.loc[:date, inst].values[-3:])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=10)
