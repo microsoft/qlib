@@ -217,7 +217,7 @@ class Freq:
             Freq.NORM_FREQ_MINUTE: 1,
             Freq.NORM_FREQ_DAY: 60 * 24,
             Freq.NORM_FREQ_WEEK: 7 * 60 * 24,
-            Freq.NORM_FREQ_MONTH: 30 * 7 * 60 * 24,
+            Freq.NORM_FREQ_MONTH: 30 * 60 * 24,
         }
         left_freq = Freq(left_frq)
         left_minutes = left_freq.count * minutes_map[left_freq.base]

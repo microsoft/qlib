@@ -9,6 +9,7 @@ from qlib.config import C
 from qlib.log import TimeInspector
 from qlib.constant import REG_CN, REG_US, REG_TW
 from qlib.utils.time import cal_sam_minute as cal_sam_minute_new, get_min_cal, CN_TIME, US_TIME, TW_TIME
+from qlib.utils.time import Freq
 from qlib.utils.data import guess_horizon
 
 REG_MAP = {REG_CN: CN_TIME, REG_US: US_TIME, REG_TW: TW_TIME}
@@ -130,6 +131,18 @@ class DataUtils(TestCase):
         label = ["Ref($close, -1) / Ref($close, -1) - 1"]
         result = guess_horizon(label)
         assert result == 1
+
+
+
+class TestFreqDelta(TestCase):
+    def test_month_minutes(self):
+        # A month is 30 days, not 30 weeks.
+        self.assertEqual(Freq.get_min_delta("1month", "1day"), 29 * 24 * 60)
+        self.assertEqual(Freq.get_min_delta("1month", "1week"), 23 * 24 * 60)
+
+    def test_recent_freq_keeps_shorter_month(self):
+        # A month is shorter than six weeks, so it is a usable finer source.
+        self.assertEqual(Freq.get_recent_freq("6week", ["1month"]), "1month")
 
 
 if __name__ == "__main__":
