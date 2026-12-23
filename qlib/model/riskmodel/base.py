@@ -80,7 +80,7 @@ class RiskModel(BaseModel):
 
         # scale return
         if self.scale_return:
-            X *= 100
+            X = X * 100
 
         # handle nan and centered
         X = self._preprocess(X)
