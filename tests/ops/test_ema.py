@@ -23,6 +23,8 @@ class SeriesFeature(Feature):
     [
         ([10.0, np.nan, 10.0, 10.0], [10.0, 10.0, 10.0, 10.0]),
         ([2.0, np.nan, 8.0], [2.0, 2.0, 6.8]),
+        # Elapsed rows change the expanding decay, even without a new observation.
+        ([2.0, 8.0, np.nan, np.nan], [2.0, 6.5, 6.0, 5.75]),
         ([2.0, 4.0, 8.0], [2.0, 3.5, 6.0]),
         ([np.nan, np.nan, 8.0], [np.nan, np.nan, 8.0]),
         ([np.nan, np.nan], [np.nan, np.nan]),
