@@ -258,6 +258,9 @@ class Freq:
 def time_to_day_index(time_obj: Union[str, datetime], region: str = REG_CN):
     if isinstance(time_obj, str):
         time_obj = datetime.strptime(time_obj, "%H:%M")
+    elif isinstance(time_obj, datetime):
+        # Match the reference date used by strptime("%H:%M") and keep the local clock time.
+        time_obj = datetime.combine(date(1900, 1, 1), time_obj.time())
 
     if region == REG_CN:
         if CN_TIME[0] <= time_obj < CN_TIME[1]:

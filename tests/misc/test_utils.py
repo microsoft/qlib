@@ -9,6 +9,7 @@ from qlib.config import C
 from qlib.log import TimeInspector
 from qlib.constant import REG_CN, REG_US, REG_TW
 from qlib.utils.time import cal_sam_minute as cal_sam_minute_new, get_min_cal, CN_TIME, US_TIME, TW_TIME
+from qlib.utils.time import time_to_day_index
 from qlib.utils.data import guess_horizon
 
 REG_MAP = {REG_CN: CN_TIME, REG_US: US_TIME, REG_TW: TW_TIME}
@@ -73,6 +74,21 @@ class TimeUtils(TestCase):
     @classmethod
     def setUpClass(cls):
         init()
+
+    def test_time_to_day_index(self):
+        for region, timestamp, expected in [
+            (REG_CN, datetime(2024, 2, 29, 13, 0), 120),
+            (REG_US, pd.Timestamp("2024-02-29 15:59:30-05:00"), 389),
+            (REG_TW, datetime(2024, 2, 29, 9, 0), 0),
+        ]:
+            with self.subTest(region=region):
+                self.assertEqual(time_to_day_index(timestamp, region), expected)
+                self.assertEqual(time_to_day_index(timestamp.strftime("%H:%M"), region), expected)
+
+        with self.assertRaises(ValueError):
+            time_to_day_index(datetime(2024, 2, 29, 11, 30), REG_CN)
+        with self.assertRaises(ValueError):
+            time_to_day_index(datetime(2024, 2, 29, 16, 0), REG_US)
 
     def test_cal_sam_minute(self):
         # test the correctness of the code
