@@ -2,7 +2,9 @@ import numpy as np
 import pandas as pd
 import qlib.utils.index_data as idd
 
+import gc
 import unittest
+import weakref
 
 
 class IndexDataTest(unittest.TestCase):
@@ -125,6 +127,26 @@ class IndexDataTest(unittest.TestCase):
         self.assertTrue(sd1.add(sd2).sum() == 13)
 
         self.assertTrue(idd.sum_by_index([sd1, sd2], sd1.index, fill_value=0.0).sum() == 13)
+
+    def test_binary_operator_stays_bound_to_original_data(self):
+        first = idd.SingleData([1, 2], index=["a", "b"])
+        second = idd.SingleData([10, 20], index=["c", "d"])
+        add_first = first.__add__
+
+        np.testing.assert_array_equal((second + 1).values, [11, 21])
+        result = add_first(1)
+        np.testing.assert_array_equal(result.values, [2, 3])
+        self.assertEqual(result.index.tolist(), ["a", "b"])
+
+    def test_binary_operator_does_not_retain_operand(self):
+        data = idd.MultiData([[1, 2], [3, 4]])
+        ref = weakref.ref(data)
+        result = data * 2
+        del data
+        gc.collect()
+
+        self.assertIsNone(ref())
+        np.testing.assert_array_equal(result.values, [[2, 4], [6, 8]])
 
     def test_todo(self):
         pass
