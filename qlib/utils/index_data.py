@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from typing import Dict, Tuple, Union, Callable, List
 import bisect
+from types import MethodType
 
 import numpy as np
 import pandas as pd
@@ -318,18 +319,18 @@ class BinaryOps:
         self.method_name = method_name
 
     def __get__(self, obj, *args):
-        # bind object
-        self.obj = obj
-        return self
+        if obj is None:
+            return self
+        return MethodType(self, obj)
 
-    def __call__(self, other):
-        self_data_method = getattr(self.obj.data, self.method_name)
+    def __call__(self, obj, other):
+        self_data_method = getattr(obj.data, self.method_name)
 
         if isinstance(other, (int, float, np.number)):
-            return self.obj.__class__(self_data_method(other), *self.obj.indices)
-        elif isinstance(other, self.obj.__class__):
-            other_aligned = self.obj._align_indices(other)
-            return self.obj.__class__(self_data_method(other_aligned.data), *self.obj.indices)
+            return obj.__class__(self_data_method(other), *obj.indices)
+        elif isinstance(other, obj.__class__):
+            other_aligned = obj._align_indices(other)
+            return obj.__class__(self_data_method(other_aligned.data), *obj.indices)
         else:
             return NotImplemented
 
