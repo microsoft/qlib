@@ -148,7 +148,8 @@ class DataHealthChecker:
                     pct_change = df[col].pct_change(fill_method=None).abs()
                     threshold = self.large_step_threshold_volume if col == "volume" else self.large_step_threshold_price
                     if pct_change.max() > threshold:
-                        large_steps = pct_change[pct_change > threshold]
+                        # Keep the first peak in input order when changes tie.
+                        large_steps = pct_change.iloc[[pct_change.argmax()]]
                         result_dict["instruments"].append(filename)
                         result_dict["col_name"].append(col)
                         result_dict["date"].append(large_steps.index.to_list()[0][1].strftime("%Y-%m-%d"))
