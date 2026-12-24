@@ -1359,7 +1359,16 @@ class EMA(Rolling):
     Returns
     ----------
     Expression
-        a feature instance with regression r-value square of given window
+        a feature instance with the exponential moving average
+
+    Notes
+    ----------
+    For N=0, the expanding EMA normalizes weights over non-missing
+    observations while retaining their original time positions. The decay
+    depends on the full elapsed window length. After the first observation,
+    missing rows still return an estimate, which may change even without a new
+    observation. An all-missing window returns NaN. Callers that need to
+    exclude missing dates can mask those rows themselves.
     """
 
     def __init__(self, feature, N):
@@ -1371,8 +1380,11 @@ class EMA(Rolling):
         def exp_weighted_mean(x):
             a = 1 - 2 / (1 + len(x))
             w = a ** np.arange(len(x))[::-1]
+            # Keep the time positions, but normalize over observed values only.
+            valid = ~np.isnan(x)
+            w = w[valid]
             w /= w.sum()
-            return np.nansum(w * x)
+            return np.sum(w * x[valid])
 
         if self.N == 0:
             series = series.expanding(min_periods=1).apply(exp_weighted_mean, raw=True)
