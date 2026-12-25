@@ -179,3 +179,16 @@ def test_nested_shallow_copy_reset_captures_current_value():
     inner_account.update_portfolio_metrics(pd.Timestamp("2024-01-02"), pd.Timestamp("2024-01-02"))
     portfolio_metrics, _ = inner_account.get_portfolio_metrics()
     assert portfolio_metrics["return"].iloc[0] == pytest.approx(0.0)
+
+
+def test_inf_position_account_construction_does_not_crash():
+    # InfPosition.calculate_value raises NotImplementedError; capturing the
+    # opening value must fall back to init_cash instead of breaking Account
+    # construction (regression caught by fork CI in test_soft_topk).
+    account = Account(
+        init_cash=100_000,
+        position_dict={},
+        benchmark_config={"benchmark": _benchmark()},
+        pos_type="InfPosition",
+    )
+    assert account._init_account_value == pytest.approx(100_000)
