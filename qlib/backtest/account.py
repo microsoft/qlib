@@ -142,7 +142,7 @@ class Account:
     def reset_report(self, freq: str, benchmark_config: dict) -> None:
         # portfolio related metrics
         if self.is_port_metr_enabled():
-            # NOTE:
+        # NOTE:
             # `accum_info` and `current_position` are shared here
             self.portfolio_metrics = PortfolioMetrics(freq, benchmark_config)
             self.hist_positions = {}
@@ -153,23 +153,23 @@ class Account:
             if isinstance(self.benchmark_config, dict) and "start_time" in self.benchmark_config:
                 self.current_position.fill_stock_value(self.benchmark_config["start_time"], self.freq)
 
-            # Capture the opening account value (cash + initial stock holdings)
-            # after filling stock prices. The first portfolio-metrics record is
-            # measured against this value; using init_cash alone would count
-            # the initial holdings themselves as first-day earnings.
-            # NOTE: fill_stock_value above deliberately raises ValueError when a
-            # holding has no close price in the lookback window; that data error
-            # is not swallowed here. calculate_value itself only fails with
-            # KeyError (missing amount/price) or TypeError (price is None).
-            try:
-                opening_value = float(self.current_position.calculate_value())
-            except (KeyError, TypeError):
-                # holdings without a price yet; keep the cash-only base
-                opening_value = self.init_cash
-            # Keep the true opening value even when it is zero or negative
-            # (net short holdings): it is the earning base. The rate
-            # denominator is guarded separately in update_portfolio_metrics.
-            self._init_account_value = opening_value if math.isfinite(opening_value) else self.init_cash
+        # Capture the opening account value (cash + initial stock holdings)
+        # after filling stock prices. The first portfolio-metrics record is
+        # measured against this value; using init_cash alone would count
+        # the initial holdings themselves as first-day earnings.
+        # NOTE: fill_stock_value above deliberately raises ValueError when a
+        # holding has no close price in the lookback window; that data error
+        # is not swallowed here. calculate_value itself only fails with
+        # KeyError (missing amount/price) or TypeError (price is None).
+        try:
+            opening_value = float(self.current_position.calculate_value())
+        except (KeyError, TypeError):
+            # holdings without a price yet; keep the cash-only base
+            opening_value = self.init_cash
+        # Keep the true opening value even when it is zero or negative
+        # (net short holdings): it is the earning base. The rate
+        # denominator is guarded separately in update_portfolio_metrics.
+        self._init_account_value = opening_value if math.isfinite(opening_value) else self.init_cash
         # trading related metrics(e.g. high-frequency trading)
         self.indicator = Indicator()
 
@@ -265,7 +265,7 @@ class Account:
                 bar_close = cast(float, trade_exchange.get_close(code, trade_start_time, trade_end_time))
                 self.current_position.update_stock_price(stock_id=code, price=bar_close)
             # update holding day count
-            # NOTE: updating bar_count does not only serve portfolio metrics, it also serve the strategy
+        # NOTE: updating bar_count does not only serve portfolio metrics, it also serve the strategy
             self.current_position.add_count_all(bar=self.freq)
 
     def update_portfolio_metrics(self, trade_start_time: pd.Timestamp, trade_end_time: pd.Timestamp) -> None:
