@@ -283,7 +283,7 @@ class LocIndexer:
                             _indexing = _indexing.data
                         assert _indexing.ndim == 1
                         if _indexing.dtype != bool:
-                            _indexing = np.array(list(index.index(i) for i in _indexing))
+                            _indexing = np.array([index.index(i) for i in _indexing], dtype=np.intp)
                     else:
                         _indexing = index.index(_indexing)
             else:
