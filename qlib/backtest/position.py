@@ -272,9 +272,10 @@ class Position(BasePosition):
         self.position["cash"] = cash
 
         # If the stock price information is missing, the account value will not be calculated temporarily
+        # (KeyError: no price key; TypeError: price is None)
         try:
             self.position["now_account_value"] = self.calculate_value()
-        except KeyError:
+        except (KeyError, TypeError):
             pass
 
     def fill_stock_value(self, start_time: Union[str, pd.Timestamp], freq: str, last_days: int = 30) -> None:
