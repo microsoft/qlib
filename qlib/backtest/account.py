@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import math
 from typing import Dict, List, Optional, Tuple, cast
 
 import pandas as pd
@@ -125,6 +126,9 @@ class Account:
         self.accum_info = AccumulatedInfo()
 
         # 2) following variables are not shared between layers
+        # opening account value (cash + initial holdings), captured in reset_report;
+        # used as the base of the first portfolio-metrics record
+        self._init_account_value: float = init_cash
         self.portfolio_metrics: Optional[PortfolioMetrics] = None
         self.hist_positions: Dict[pd.Timestamp, BasePosition] = {}
         self.reset(freq=freq, benchmark_config=benchmark_config)
@@ -149,6 +153,23 @@ class Account:
             if isinstance(self.benchmark_config, dict) and "start_time" in self.benchmark_config:
                 self.current_position.fill_stock_value(self.benchmark_config["start_time"], self.freq)
 
+            # Capture the opening account value (cash + initial stock holdings)
+            # after filling stock prices. The first portfolio-metrics record is
+            # measured against this value; using init_cash alone would count
+            # the initial holdings themselves as first-day earnings.
+            # NOTE: fill_stock_value above deliberately raises ValueError when a
+            # holding has no close price in the lookback window; that data error
+            # is not swallowed here. calculate_value itself only fails with
+            # KeyError (missing amount/price) or TypeError (price is None).
+            try:
+                opening_value = float(self.current_position.calculate_value())
+            except (KeyError, TypeError):
+                # holdings without a price yet; keep the cash-only base
+                opening_value = self.init_cash
+            # Keep the true opening value even when it is zero or negative
+            # (net short holdings): it is the earning base. The rate
+            # denominator is guarded separately in update_portfolio_metrics.
+            self._init_account_value = opening_value if math.isfinite(opening_value) else self.init_cash
         # trading related metrics(e.g. high-frequency trading)
         self.indicator = Indicator()
 
@@ -251,13 +272,14 @@ class Account:
         """update portfolio_metrics"""
         # calculate earning
         # account_value - last_account_value
-        # for the first trade date, account_value - init_cash
+        # for the first trade date, account_value - opening account value
+        # (init_cash + initial stock holdings, captured in reset_report)
         # self.portfolio_metrics.is_empty() to judge is_first_trade_date
         # get last_account_value, last_total_cost, last_total_turnover
         assert self.portfolio_metrics is not None
 
         if self.portfolio_metrics.is_empty():
-            last_account_value = self.init_cash
+            last_account_value = self._init_account_value
             last_total_cost = 0
             last_total_turnover = 0
         else:
@@ -272,6 +294,13 @@ class Account:
         now_cost = self.accum_info.get_cost - last_total_cost
         now_turnover = self.accum_info.get_turnover - last_total_turnover
 
+        # Return/turnover/cost rates divide by the previous account value. A
+        # non-positive base (net short opening holdings, or an account that
+        # went insolvent) would flip the sign of the rates or divide by zero,
+        # so fall back to the initial cash, then to the magnitude of the base.
+        rate_base = last_account_value
+        if not math.isfinite(rate_base) or rate_base <= 0:
+            rate_base = self.init_cash if self.init_cash > 0 else abs(last_account_value)
         # update portfolio_metrics for today
         # judge whether the trading is begin.
         # and don't add init account state into portfolio_metrics, due to we don't have excess return in those days.
@@ -280,13 +309,13 @@ class Account:
             trade_end_time=trade_end_time,
             account_value=now_account_value,
             cash=self.current_position.position["cash"],
-            return_rate=(now_earning + now_cost) / last_account_value,
+            return_rate=(now_earning + now_cost) / rate_base if rate_base else 0.0,
             # here use earning to calculate return, position's view, earning consider cost, true return
             # in order to make same definition with original backtest in evaluate.py
             total_turnover=self.accum_info.get_turnover,
-            turnover_rate=now_turnover / last_account_value,
+            turnover_rate=now_turnover / rate_base if rate_base else 0.0,
             total_cost=self.accum_info.get_cost,
-            cost_rate=now_cost / last_account_value,
+            cost_rate=now_cost / rate_base if rate_base else 0.0,
             stock_value=now_stock_value,
         )
 
