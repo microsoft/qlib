@@ -61,6 +61,25 @@ class IndexDataTest(unittest.TestCase):
 
         print(sd.loc[:, "g":])
 
+    def test_loc_empty_label_array(self):
+        series = idd.SingleData([1, 2], index=["foo", "bar"])
+        empty_labels = np.array([], dtype=str)
+
+        result = series.loc[empty_labels]
+
+        self.assertIsInstance(result, idd.SingleData)
+        self.assertEqual(result.values.shape, (0,))
+        self.assertEqual(result.index.tolist(), [])
+        np.testing.assert_array_equal(series.loc[np.array(["bar"])].values, [2])
+
+        frame = idd.MultiData([[1, 2], [3, 4]], index=["foo", "bar"], columns=["x", "y"])
+        no_rows = frame.loc[empty_labels, :]
+        no_columns = frame.loc[:, empty_labels]
+        self.assertEqual(no_rows.values.shape, (0, 2))
+        self.assertEqual(no_rows.columns.tolist(), ["x", "y"])
+        self.assertEqual(no_columns.values.shape, (2, 0))
+        self.assertEqual(no_columns.index.tolist(), ["foo", "bar"])
+
     def test_sorting(self):
         sd = idd.MultiData(np.arange(4).reshape(2, 2), index=["foo", "bar"], columns=["f", "g"])
         print(sd)
