@@ -159,12 +159,13 @@ class Account:
         # the initial holdings themselves as first-day earnings.
         # NOTE: fill_stock_value above deliberately raises ValueError when a
         # holding has no close price in the lookback window; that data error
-        # is not swallowed here. calculate_value itself only fails with
-        # KeyError (missing amount/price) or TypeError (price is None).
+        # is not swallowed here. calculate_value itself fails with KeyError
+        # (missing amount/price), TypeError (price is None) or
+        # NotImplementedError (e.g. InfPosition has no account value).
         try:
             opening_value = float(self.current_position.calculate_value())
-        except (KeyError, TypeError):
-            # holdings without a price yet; keep the cash-only base
+        except (KeyError, TypeError, NotImplementedError):
+            # no opening value available; keep the cash-only base
             opening_value = self.init_cash
         # Keep the true opening value even when it is zero or negative
         # (net short holdings): it is the earning base. The rate
