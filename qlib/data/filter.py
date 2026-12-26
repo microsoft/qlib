@@ -107,7 +107,7 @@ class SeriesDFilter(BaseDFilter):
 
         Parameters
         ----------
-        time_range : D.calendar
+        time_range : pd.DatetimeIndex
             the time range of the instruments.
         target_timestamp : list
             the list of tuple (timestamp, timestamp).
@@ -117,10 +117,7 @@ class SeriesDFilter(BaseDFilter):
         pd.Series
             the series of bool value for an instrument.
         """
-        # Construct a whole dict of {date => bool}
-        timestamp_series = {timestamp: False for timestamp in time_range}
-        # Convert to pd.Series
-        timestamp_series = pd.Series(timestamp_series)
+        timestamp_series = pd.Series(False, index=time_range)
         # Fill the date within target_timestamp with TRUE
         for start, end in target_timestamp:
             timestamp_series[Cal.calendar(start_time=start, end_time=end, freq=self.filter_freq)] = True
@@ -141,7 +138,7 @@ class SeriesDFilter(BaseDFilter):
         pd.Series
             the series of bool value indicating whether the date satisfies the filter condition and exists in target timestamp.
         """
-        fstart, fend = list(filter_series.keys())[0], list(filter_series.keys())[-1]
+        fstart, fend = filter_series.index[0], filter_series.index[-1]
         filter_series = filter_series.astype("bool")  # Make sure the filter_series is boolean
         timestamp_series[fstart:fend] = timestamp_series[fstart:fend] & filter_series
         return timestamp_series
@@ -241,9 +238,10 @@ class SeriesDFilter(BaseDFilter):
             freq=self.filter_freq,
         )
         _all_filter_series = self._getFilterSeries(instruments, _filter_calendar[0], _filter_calendar[-1])
+        # Share the date index, but give each instrument its own writable mask.
+        calendar_index = pd.DatetimeIndex(_all_calendar).unique()
         for inst, timestamp in instruments.items():
-            # Construct a whole map of date
-            _timestamp_series = self._toSeries(_all_calendar, timestamp)
+            _timestamp_series = self._toSeries(calendar_index, timestamp)
             # Get filter series
             if inst in _all_filter_series:
                 _filter_series = _all_filter_series[inst]
@@ -282,15 +280,9 @@ class NameDFilter(SeriesDFilter):
         self.name_rule_re = name_rule_re
 
     def _getFilterSeries(self, instruments, fstart, fend):
-        all_filter_series = {}
         filter_calendar = Cal.calendar(start_time=fstart, end_time=fend, freq=self.filter_freq)
-        for inst, timestamp in instruments.items():
-            if re.match(self.name_rule_re, inst):
-                _filter_series = pd.Series({timestamp: True for timestamp in filter_calendar})
-            else:
-                _filter_series = pd.Series({timestamp: False for timestamp in filter_calendar})
-            all_filter_series[inst] = _filter_series
-        return all_filter_series
+        calendar_index = pd.DatetimeIndex(filter_calendar).unique()
+        return {inst: pd.Series(bool(re.match(self.name_rule_re, inst)), index=calendar_index) for inst in instruments}
 
     @staticmethod
     def from_config(config):
