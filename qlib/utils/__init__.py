@@ -644,13 +644,14 @@ def exists_qlib_data(qlib_dir):
     features_dir = qlib_dir.joinpath("features")
     # check dir
     for _dir in [calendars_dir, instruments_dir, features_dir]:
-        if not (_dir.exists() and list(_dir.iterdir())):
+        if not (_dir.exists() and any(_dir.iterdir())):
             return False
     # check calendar bin
     for _calendar in calendars_dir.iterdir():
-        if ("_future" not in _calendar.name) and (
-            not list(features_dir.rglob(f"*.{_calendar.name.split('.')[0]}.bin"))
-        ):
+        if "_future" in _calendar.name:
+            continue
+        frequency = _calendar.name.split(".")[0]
+        if not any(features_dir.rglob(f"*.{frequency}.bin")):
             return False
 
     # check instruments
