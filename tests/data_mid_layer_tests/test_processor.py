@@ -2,10 +2,38 @@
 # Licensed under the MIT License.
 
 import unittest
+import warnings
 import numpy as np
+import pandas as pd
+from joblib import parallel_backend
 from qlib.data import D
 from qlib.tests import TestAutoData
-from qlib.data.dataset.processor import MinMaxNorm, ZScoreNorm, CSZScoreNorm, CSZFillna
+from qlib.data.dataset.processor import MinMaxNorm, ZScoreNorm, CSZScoreNorm, CSZFillna, ProcessInf
+
+
+class TestProcessInf(unittest.TestCase):
+    def test_replace_infinities_per_date_and_column(self):
+        index = pd.MultiIndex.from_product(
+            [pd.to_datetime(["2024-02-01", "2024-01-31"]), list("ABCD")], names=["datetime", "instrument"]
+        )
+        df = pd.DataFrame(
+            {
+                ("feature", "x"): [np.inf, 2, 4, -np.inf, 10, np.inf, np.nan, 20],
+                ("feature", "y"): [np.inf, np.nan, -np.inf, np.nan, 4, 5, 6, 7],
+                ("label", "z"): [np.finfo(np.float32).max] * 4 + [5, 6, 7, np.nan],
+            },
+            index=index,
+            dtype=np.float32,
+        )
+        expected = df.copy()
+        expected[("feature", "x")] = np.array([3, 2, 4, 3, 10, 15, np.nan, 20], dtype=np.float32)
+        expected[("feature", "y")] = np.array([np.nan] * 4 + [4, 5, 6, 7], dtype=np.float32)
+
+        with parallel_backend("threading"), warnings.catch_warnings():
+            # Summing the finite label column would overflow float32.
+            warnings.filterwarnings("error", "overflow encountered in reduce", RuntimeWarning)
+            result = ProcessInf()(df)
+        pd.testing.assert_frame_equal(result, expected.sort_index())
 
 
 class TestProcessor(TestAutoData):

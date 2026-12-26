@@ -164,12 +164,13 @@ class ProcessInf(Processor):
     def __call__(self, df):
         def replace_inf(data):
             def process_inf(df):
-                for col in df.columns:
-                    # FIXME: Such behavior is very weird
-                    df[col] = df[col].replace([np.inf, -np.inf], df[col][~np.isinf(df[col])].mean())
+                is_inf = np.isinf(df)
+                for col in df.columns[is_inf.any()]:
+                    df[col] = df[col].replace([np.inf, -np.inf], df[col][~is_inf[col]].mean())
                 return df
 
-            data = datetime_groupby_apply(data, process_inf)
+            # The "ME" alias is only available in pandas >= 2.2.
+            data = datetime_groupby_apply(data, process_inf, resample_rule=pd.offsets.MonthEnd())
             data.sort_index(inplace=True)
             return data
 
