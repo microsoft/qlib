@@ -100,6 +100,19 @@ class TestDataset(TestAutoData):
 
 
 class TestTSDataSampler(unittest.TestCase):
+    def test_sample_dtype_and_padding(self):
+        dates = pd.date_range("2020-01-01", periods=2)
+        index = pd.MultiIndex.from_product([dates, ["B", "A"]], names=["datetime", "instrument"])
+        for dtype in (None, np.float32, np.float64):
+            with self.subTest(dtype=dtype):
+                frame = pd.DataFrame({"factor": [10, 1, 20, 2]}, index=index, dtype=np.float32)
+                sampler = TSDataSampler(frame, dates[0], dates[-1], step_len=2, dtype=dtype)
+
+                self.assertEqual(sampler[0].dtype, np.float32 if dtype is None else dtype)
+                np.testing.assert_array_equal(sampler[0], [[np.nan], [1]])
+                np.testing.assert_array_equal(sampler[dates[-1], "B"], [[10], [20]])
+                np.testing.assert_array_equal(sampler[[3, 0]], [[[10], [20]], [[np.nan], [1]]])
+
     def test_TSDataSampler(self):
         """
         Test TSDataSampler for issue #1716

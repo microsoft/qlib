@@ -389,11 +389,8 @@ class TSDataSampler:
             data.columns, axis=1, inplace=True
         )  # data is useless since it's passed to a transposed one, hard code to free the memory of this dataframe to avoid three big dataframe in the memory(including: data, self.data, self.data_arr)
 
-        kwargs = {"object": self.data}
-        if dtype is not None:
-            kwargs["dtype"] = dtype
-
-        self.data_arr = np.array(**kwargs)  # Get index from numpy.array will much faster than DataFrame.values!
+        # Reuse the frame's values when possible since appending the padding row already makes a copy.
+        self.data_arr = np.asarray(self.data, dtype=dtype)
         # NOTE:
         # - append last line with full NaN for better performance in `__getitem__`
         # - Keep the same dtype will result in a better performance
