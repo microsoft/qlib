@@ -1,10 +1,34 @@
 import os
 import unittest
 
+import pandas as pd
+import pytest
+
 from qlib.data import D
 from qlib.data.dataset.handler import DataHandlerLP
 from qlib.tests import TestAutoData
 from qlib.utils.pickle_utils import restricted_pickle_load
+
+
+def test_range_iterator_includes_the_first_eligible_date():
+    dates = pd.bdate_range("2024-01-05", periods=3)
+    index = pd.MultiIndex.from_product([dates, ["A", "B"]], names=["datetime", "instrument"])
+    frame = pd.DataFrame({("feature", "price"): range(6), ("label", "return"): range(6)}, index=index)
+    handler = DataHandlerLP.from_df(frame)
+
+    windows = list(handler.get_range_iterator(3, col_set="feature"))
+    assert [day for day, _ in windows] == [dates[-1]]
+    pd.testing.assert_frame_equal(windows[0][1], frame["feature"])
+    assert [day for day, _ in handler.get_range_iterator(1)] == list(dates)
+    assert [day for day, _ in handler.get_range_iterator(2)] == list(dates[1:])
+    assert list(handler.get_range_iterator(4)) == []
+
+    with pytest.warns(UserWarning, match="periods"):
+        early = list(handler.get_range_iterator(3, min_periods=2, col_set="feature"))
+    assert [day for day, _ in early] == list(dates[1:])
+    pd.testing.assert_frame_equal(early[0][1], frame["feature"].iloc[:4])
+    assert [day for day, _ in handler.get_range_iterator(1, min_periods=0)] == list(dates)
+    assert [day for day, _ in handler.get_range_iterator(1, min_periods=-1)] == [dates[-1]]
 
 
 class HandlerTests(TestAutoData):
