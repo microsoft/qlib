@@ -108,8 +108,9 @@ class Index:
             self.index_map = self.idx_list = np.arange(idx_list)
             self._is_sorted = True
         else:
-            # Check if all elements in idx_list are of the same type
-            if not all(isinstance(x, type(idx_list[0])) for x in idx_list):
+            # DatetimeIndex yields only Timestamps unless it contains NaT.
+            uniform_timestamps = isinstance(idx_list, pd.DatetimeIndex) and not idx_list.hasnans
+            if not uniform_timestamps and not all(isinstance(x, type(idx_list[0])) for x in idx_list):
                 raise TypeError("All elements in idx_list must be of the same type")
             # Check if all elements in idx_list are of the same datetime64 precision
             if isinstance(idx_list[0], np.datetime64) and not all(x.dtype == idx_list[0].dtype for x in idx_list):
