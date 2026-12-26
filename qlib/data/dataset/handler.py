@@ -374,7 +374,7 @@ class DataHandler(DataHandlerABC):
         trading_dates = self._data.index.unique(level="datetime")
         if min_periods is None:
             min_periods = periods
-        first_index = max(0, min_periods - 1)
+        first_index = min_periods - 1 if min_periods > 0 else min_periods
         for cur_date in trading_dates[first_index:]:
             selector = self.get_range_selector(cur_date, periods)
             yield cur_date, self.fetch(selector, **kwargs)

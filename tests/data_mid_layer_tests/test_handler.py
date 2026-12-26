@@ -28,6 +28,7 @@ def test_range_iterator_includes_the_first_eligible_date():
     assert [day for day, _ in early] == list(dates[1:])
     pd.testing.assert_frame_equal(early[0][1], frame["feature"].iloc[:4])
     assert [day for day, _ in handler.get_range_iterator(1, min_periods=0)] == list(dates)
+    assert [day for day, _ in handler.get_range_iterator(1, min_periods=-1)] == [dates[-1]]
 
 
 class HandlerTests(TestAutoData):
