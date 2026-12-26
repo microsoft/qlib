@@ -588,8 +588,7 @@ class TSDataSampler:
             date, inst = idx
             date = pd.Timestamp(date)
             i = bisect.bisect_right(self.idx_df.index, date) - 1
-            # NOTE: This relies on the idx_df columns sorted in `__init__`
-            j = bisect.bisect_left(self.idx_df.columns, inst)
+            j = self.idx_df.columns.get_loc(inst)
         else:
             raise NotImplementedError(f"This type of input is not supported")
         return i, j

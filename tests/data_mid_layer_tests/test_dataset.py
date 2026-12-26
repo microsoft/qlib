@@ -146,6 +146,20 @@ class TestTSDataSampler(unittest.TestCase):
         self.assertEqual(dataset[0][1], dataset[1][0])
         self.assertEqual(dataset[0][2], dataset[1][1])
 
+    def test_instrument_lookup_requires_an_exact_match(self):
+        dates = pd.date_range("2024-01-04", periods=2)
+        index = pd.MultiIndex.from_product([dates, ["B", "D"]], names=["datetime", "instrument"])
+        frame = pd.DataFrame({"factor": [1.0, 10.0, 2.0, 20.0]}, index=index)
+        sampler = TSDataSampler(frame, dates[0], dates[-1], step_len=2)
+
+        saturday = "2024-01-06"
+        np.testing.assert_array_equal(sampler[saturday, "D"], [[10.0], [20.0]])
+        for symbol in ["A", "C", "E"]:
+            with self.subTest(symbol=symbol), self.assertRaises(KeyError):
+                sampler[saturday, symbol]
+        with self.assertRaises(KeyError):
+            sampler[[(saturday, "B"), (saturday, "C")]]
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=10)
