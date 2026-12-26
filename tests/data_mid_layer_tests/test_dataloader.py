@@ -3,11 +3,12 @@
 
 import sys
 import unittest
+import pandas as pd
 import qlib
 from pathlib import Path
 
 sys.path.append(str(Path(__file__).resolve().parent))
-from qlib.data.dataset.loader import NestedDataLoader, QlibDataLoader
+from qlib.data.dataset.loader import NestedDataLoader, QlibDataLoader, StaticDataLoader
 from qlib.data.dataset.handler import DataHandlerLP
 from qlib.contrib.data.loader import Alpha158DL, Alpha360DL
 from qlib.data.dataset.processor import Fillna
@@ -15,6 +16,21 @@ from qlib.data import D
 
 
 class TestDataLoader(unittest.TestCase):
+
+    def test_nested_loader_preserves_source_columns(self):
+        dates = pd.date_range("2024-01-01", periods=2)
+        source = pd.DataFrame({("feature", "price"): [1, 2], ("label", "return"): [3, 4]}, index=dates)
+        original = source.copy()
+        replacement = pd.DataFrame({("feature", "price"): [5]}, index=dates[:1])
+        first = StaticDataLoader(source)
+        combined = NestedDataLoader([first, StaticDataLoader(replacement)])
+
+        expected = original.copy()
+        expected[("feature", "price")] = [5.0, float("nan")]
+        for _ in range(2):
+            pd.testing.assert_frame_equal(combined.load(), expected)
+            pd.testing.assert_frame_equal(source, original)
+            pd.testing.assert_frame_equal(first.load(), original)
 
     def test_nested_data_loader(self):
         qlib.init(kernels=1)
