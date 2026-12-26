@@ -261,7 +261,7 @@ class OnlineManager(Serializable):
 
         NOTE: Given a set prediction, all signals before these prediction end times will be prepared well.
 
-        Even if the latest signal already exists, the latest calculation result will be overwritten.
+        At the latest stored time, newly calculated signals replace existing signals for the same instruments.
 
         .. note::
 
@@ -280,6 +280,7 @@ class OnlineManager(Serializable):
             old_max = old_signals.index.get_level_values("datetime").max()
             new_signals = signals.loc[old_max:]
             signals = pd.concat([old_signals, new_signals], axis=0)
+            signals = signals[~signals.index.duplicated(keep="last")].sort_index()
         else:
             new_signals = signals
         self.logger.info(f"Finished preparing new {len(new_signals)} signals.")
