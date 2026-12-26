@@ -61,6 +61,16 @@ class IndexDataTest(unittest.TestCase):
 
         print(sd.loc[:, "g":])
 
+    def test_datetime_index_from_frame(self):
+        dates = pd.DatetimeIndex(["2024-06-21", "2024-06-20"])
+        quotes = idd.MultiData(pd.DataFrame({"$close": [12, 10]}, index=dates))
+        quotes.sort_index()
+        self.assertEqual(quotes.loc[pd.Timestamp("2024-06-20"), "$close"], 10)
+        self.assertEqual(quotes.loc[np.datetime64("2024-06-21"), "$close"], 12)
+
+        with self.assertRaisesRegex(TypeError, "same type"):
+            idd.MultiData(pd.DataFrame({"$close": [12, 10]}, index=pd.DatetimeIndex(["2024-06-21", pd.NaT])))
+
     def test_sorting(self):
         sd = idd.MultiData(np.arange(4).reshape(2, 2), index=["foo", "bar"], columns=["f", "g"])
         print(sd)
