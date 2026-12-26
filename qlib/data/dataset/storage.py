@@ -186,6 +186,16 @@ class HashingStockStorage(BaseHandlerStorage):
                 index=pd.MultiIndex.from_arrays([[], []], names=index_names), columns=self.columns, dtype=np.float32
             )
         elif len(fetch_stock_df_list) == 1:
-            return fetch_stock_df_list[0]
+            frame = fetch_stock_df_list[0]
         else:
-            return pd.concat(fetch_stock_df_list, sort=False, copy=~fetch_orig)
+            frame = pd.concat(fetch_stock_df_list, sort=False, copy=~fetch_orig)
+
+        if level in ("datetime", 1 - self.stock_level) and not (
+            isinstance(selector, slice) and selector == slice(None)
+        ):
+            # A date can be missing in one instrument but present in another.
+            # Apply the selector after combining them, in index order for slicing.
+            if not frame.index.is_monotonic_increasing:
+                frame = frame.sort_index()
+            return NaiveDFStorage(frame).fetch(selector, level, DataHandler.CS_RAW, fetch_orig=False)
+        return frame
