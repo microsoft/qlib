@@ -6,6 +6,8 @@ from pathlib import Path
 from collections.abc import Iterable
 
 import numpy as np
+import pandas as pd
+from qlib.data import D
 from qlib.tests import TestAutoData
 
 from qlib.data.storage.file_storage import (
@@ -18,6 +20,40 @@ _file_name = Path(__file__).name.split(".")[0]
 DATA_DIR = Path(__file__).parent.joinpath(f"{_file_name}_data")
 QLIB_DIR = DATA_DIR.joinpath("qlib")
 QLIB_DIR.mkdir(exist_ok=True, parents=True)
+
+
+def test_calendar_reads_follow_writes_across_instances(workflow_context):
+    reader = CalendarStorage(freq="day", future=False)
+    writer = CalendarStorage(freq="day", future=False, provider_uri=str(workflow_context.provider_uri))
+    writer.enable_read_cache = False
+
+    def check_dates(expected):
+        for storage in (reader, writer):
+            assert storage.data == storage[:] == expected
+            assert len(storage) == len(expected)
+
+    assert reader.data
+    assert len(D.calendar()) == len(reader)
+    assert len(D.calendar(freq="week")) > 1
+    writer.clear()
+    check_dates([])
+    writer.extend(["2024-01-02", "2024-01-04"])
+    check_dates(["2024-01-02", "2024-01-04"])
+    writer.enable_read_cache = True
+    writer.insert(1, "2024-01-03")
+    check_dates(["2024-01-02", "2024-01-03", "2024-01-04"])
+    writer.remove("2024-01-02")
+    check_dates(["2024-01-03", "2024-01-04"])
+    writer[1] = "2024-01-05"
+    check_dates(["2024-01-03", "2024-01-05"])
+    writer[:1] = ["2024-01-02", "2024-01-03"]
+    check_dates(["2024-01-02", "2024-01-03", "2024-01-05"])
+    del writer[0]
+    check_dates(["2024-01-03", "2024-01-05"])
+    del writer[1:]
+    check_dates(["2024-01-03"])
+    assert list(D.calendar(start_time="2024-01-03")) == [pd.Timestamp("2024-01-03")]
+    assert list(D.calendar(freq="week")) == [pd.Timestamp("2024-01-03")]
 
 
 class TestStorage(TestAutoData):

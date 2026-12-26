@@ -122,6 +122,8 @@ class FileCalendarStorage(FileStorageMixin, CalendarStorage):
     def _write_calendar(self, values: Iterable[CalVT], mode: str = "wb"):
         with self.uri.open(mode=mode) as fp:
             np.savetxt(fp, values, fmt="%s", encoding="utf-8")
+        # The file may also back cached calendar indexes and resampled frequencies keyed without its path.
+        H["c"].clear()
 
     @property
     def uri(self) -> Path:
