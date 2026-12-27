@@ -34,7 +34,8 @@ def risk_analysis(r, N: int = None, freq: str = "day", mode: Literal["sum", "pro
     Parameters
     ----------
     r : pandas.Series
-        daily return series.
+        daily return series. Missing observations are excluded. Use an explicit
+        zero for a period with a known zero return.
     N: int
         scaler for annualizing information_ratio (day: 252, week: 50, month: 12), at least one of `N` and `freq` should exist
     freq: str
@@ -68,14 +69,19 @@ def risk_analysis(r, N: int = None, freq: str = "day", mode: Literal["sum", "pro
         annualized_return = mean * N
         max_drawdown = (r.cumsum() - r.cumsum().cummax()).min()
     elif mode == "product":
+        # cumprod skips gaps but retains their rows. Use the same observations
+        # for the terminal value, the annualization horizon and volatility.
+        r = r.dropna()
         cumulative_curve = (1 + r).cumprod()
-        # geometric mean (compound annual growth rate)
-        mean = cumulative_curve.iloc[-1] ** (1 / len(r)) - 1
+        if r.empty:
+            mean = annualized_return = np.nan
+        else:
+            growth = cumulative_curve.iloc[-1]
+            mean = growth ** (1 / len(r)) - 1
+            annualized_return = growth ** (N / len(r)) - 1
         # volatility of log returns
         std = np.log(1 + r).std(ddof=1)
 
-        cumulative_return = cumulative_curve.iloc[-1] - 1
-        annualized_return = (1 + cumulative_return) ** (N / len(r)) - 1
         # max percentage drawdown from peak cumulative product
         max_drawdown = (cumulative_curve / cumulative_curve.cummax() - 1).min()
     else:
