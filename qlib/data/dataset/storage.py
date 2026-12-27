@@ -147,6 +147,8 @@ class HashingStockStorage(BaseHandlerStorage):
                 raise TypeError(
                     "I forget why would this case appear. But I think it does not make sense. So we raise a error for that case."
                 )
+            elif isinstance(selector, pd.Index) and not isinstance(selector, pd.MultiIndex):
+                stock_selector = selector.tolist()
             elif isinstance(selector, (list, str)):
                 stock_selector = selector
 

@@ -1,12 +1,28 @@
 import unittest
 import time
 import numpy as np
+import pandas as pd
 from qlib.data import D
 from qlib.tests import TestAutoData
 
 from qlib.data.dataset.handler import DataHandlerLP
+from qlib.data.dataset.storage import HashingStockStorage
 from qlib.contrib.data.handler import check_transform_proc
 from qlib.log import TimeInspector
+
+
+class TestHashingStockStorage(unittest.TestCase):
+    def test_fetch_instrument_index(self):
+        index = pd.MultiIndex.from_product(
+            [pd.date_range("2020-01-01", periods=2), ["A", "B"]], names=["datetime", "instrument"]
+        )
+        df = pd.DataFrame({"x": [1, 2, 3, 4]}, index=index)
+        storage = HashingStockStorage(df)
+
+        result = storage.fetch(pd.Index(["A"], name="instrument"), level="instrument")
+        pd.testing.assert_frame_equal(result, df.iloc[[0, 2]])
+        self.assertTrue(storage.fetch(pd.Index(["missing"]), level=1).empty)
+        self.assertTrue(storage.fetch(pd.Index([]), level="instrument").empty)
 
 
 class TestHandler(DataHandlerLP):
