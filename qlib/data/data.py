@@ -692,11 +692,12 @@ class LocalInstrumentProvider(InstrumentProvider, ProviderBackendMixin):
 
     def list_instruments(self, instruments, start_time=None, end_time=None, freq="day", as_list=False):
         market = instruments["market"]
-        if market in H["i"]:
-            _instruments = H["i"][market]
+        cache_key = (market, str(freq))
+        if cache_key in H["i"]:
+            _instruments = H["i"][cache_key]
         else:
             _instruments = self._load_instruments(market, freq=freq)
-            H["i"][market] = _instruments
+            H["i"][cache_key] = _instruments
         # strip
         # use calendar boundary
         cal = Cal.calendar(freq=freq)
