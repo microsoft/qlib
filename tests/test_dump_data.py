@@ -4,6 +4,7 @@
 
 import sys
 import shutil
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -14,13 +15,34 @@ from qlib.data import D
 
 sys.path.append(str(Path(__file__).resolve().parent.parent.joinpath("scripts")))
 from get_data import GetData
-from dump_bin import DumpDataAll, DumpDataFix
+from dump_bin import DumpDataAll, DumpDataFix, DumpDataUpdate
 
 DATA_DIR = Path(__file__).parent.joinpath("test_dump_data")
 SOURCE_DIR = DATA_DIR.joinpath("source")
 SOURCE_DIR.mkdir(exist_ok=True, parents=True)
 QLIB_DIR = DATA_DIR.joinpath("qlib")
 QLIB_DIR.mkdir(exist_ok=True, parents=True)
+
+
+class TestNumericSymbols(unittest.TestCase):
+    def test_update_preserves_leading_zeros(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            root = Path(tmp_dir)
+            source = root / "000001.csv"
+            target = root / "qlib"
+            kwargs = dict(
+                data_path=source, qlib_dir=target, symbol_field_name="ticker", include_fields="close", max_workers=1
+            )
+
+            source.write_text("date,ticker,close\n2024-01-02,000001,10\n")
+            DumpDataAll(**kwargs).dump()
+            source.write_text("date,ticker,close\n2024-01-03,000001,11\n")
+            DumpDataUpdate(**kwargs).dump()
+
+            instruments = (target / "instruments" / "all.txt").read_text()
+            self.assertEqual(instruments, "000001\t2024-01-02\t2024-01-03\n")
+            prices = np.fromfile(target / "features" / "000001" / "close.day.bin", dtype="<f")
+            np.testing.assert_array_equal(prices, [0, 10, 11])
 
 
 class TestDumpData(unittest.TestCase):

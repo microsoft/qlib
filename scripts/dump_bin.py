@@ -36,7 +36,7 @@ def read_as_df(file_path: Union[str, Path], **kwargs) -> pd.DataFrame:
     file_path = Path(file_path).expanduser()
     suffix = file_path.suffix.lower()
 
-    keep_keys = {".csv": ("low_memory",)}
+    keep_keys = {".csv": ("low_memory", "dtype")}
     kept_kwargs = {}
     for k in keep_keys.get(suffix, []):
         if k in kwargs:
@@ -201,6 +201,7 @@ class DumpDataBase:
                 self.INSTRUMENTS_START_FIELD,
                 self.INSTRUMENTS_END_FIELD,
             ],
+            dtype={self.symbol_field_name: str},
         )
 
         return df
@@ -465,9 +466,9 @@ class DumpDataUpdate(DumpDataBase):
         all_df = []
 
         def _read_df(file_path: Path):
-            _df = read_as_df(file_path)
-            if self.date_field_name in _df.columns and not np.issubdtype(
-                _df[self.date_field_name].dtype, np.datetime64
+            _df = read_as_df(file_path, dtype={self.symbol_field_name: str})
+            if self.date_field_name in _df.columns and not pd.api.types.is_datetime64_any_dtype(
+                _df[self.date_field_name].dtype
             ):
                 _df[self.date_field_name] = pd.to_datetime(_df[self.date_field_name])
             if self.symbol_field_name not in _df.columns:
