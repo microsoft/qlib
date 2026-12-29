@@ -133,10 +133,8 @@ class FilterCol(Processor):
 
     def __call__(self, df):
         cols = get_group_columns(df, self.fields_group)
-        all_cols = df.columns
-        diff_cols = np.setdiff1d(all_cols.get_level_values(-1), cols.get_level_values(-1))
-        self.col_list = np.union1d(diff_cols, self.col_list)
-        mask = df.columns.get_level_values(-1).isin(self.col_list)
+        col_list = np.atleast_1d(self.col_list)
+        mask = ~df.columns.isin(cols) | df.columns.get_level_values(-1).isin(col_list)
         return df.loc[:, mask]
 
     def readonly(self):
