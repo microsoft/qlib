@@ -68,14 +68,9 @@ def fetch_df_by_index(
     idx_slc = (selector, slice(None, None))
     if get_level_index(df, level) == 1:
         idx_slc = idx_slc[1], idx_slc[0]
-    if fetch_orig:
-        for slc in idx_slc:
-            if slc != slice(None, None):
-                return df.loc[pd.IndexSlice[idx_slc],]  # noqa: E231
-        else:  # pylint: disable=W0120
-            return df
-    else:
-        return df.loc[pd.IndexSlice[idx_slc],]  # noqa: E231
+    if fetch_orig and isinstance(selector, slice) and selector == slice(None):
+        return df
+    return df.loc[pd.IndexSlice[idx_slc],]  # noqa: E231
 
 
 def fetch_df_by_col(df: pd.DataFrame, col_set: Union[str, List[str]]) -> pd.DataFrame:
