@@ -19,17 +19,13 @@ from ..graph import ScatterGraph, SubplotsGraph, BarGraph, HeatmapGraph
 from ..utils import guess_plotly_rangebreaks
 
 
-def _group_return(pred_label: pd.DataFrame = None, reverse: bool = False, N: int = 5, **kwargs) -> tuple:
+def _group_return(pred_label: pd.DataFrame = None, N: int = 5, **kwargs) -> tuple:
     """
 
     :param pred_label:
-    :param reverse:
     :param N:
     :return:
     """
-    if reverse:
-        pred_label["score"] *= -1
-
     pred_label = pred_label.sort_values("score", ascending=False)
 
     # Group1 ~ Group5 only consider the dropna values
@@ -328,7 +324,7 @@ def model_performance_graph(
 
     :param lag: `pred.groupby(level='instrument', group_keys=False)['score'].shift(lag)`. It will be only used in the auto-correlation computing.
     :param N: group number, default 5.
-    :param reverse: if `True`, `pred['score'] *= -1`.
+    :param reverse: if `True`, negate the scores for all graphs without modifying `pred_label`.
     :param rank: if **True**, calculate rank ic.
     :param graph_names: graph names; default ['cumulative_return', 'pred_ic', 'pred_autocorr', 'pred_turnover'].
     :param show_notebook: whether to display graphics in notebook, the default is `True`.
@@ -337,6 +333,9 @@ def model_performance_graph(
        - `rangebreaks`: https://plotly.com/python/time-series/#Hiding-Weekends-and-Holidays
     :return: if show_notebook is True, display in notebook; else return `plotly.graph_objs.Figure` list.
     """
+    if reverse:
+        pred_label = pred_label.assign(score=-pred_label["score"])
+
     figure_list = []
     for graph_name in graph_names:
         try:
