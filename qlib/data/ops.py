@@ -1215,6 +1215,18 @@ class Delta(Rolling):
             series = series - series.shift(self.N)
         return series
 
+    def get_longest_back_rolling(self):
+        if self.N == 0:
+            return np.inf
+        return self.feature.get_longest_back_rolling() + max(self.N, 0)
+
+    def get_extended_window_size(self):
+        if self.N == 0:
+            return super().get_extended_window_size()
+        # Delta needs both the current value and the value shifted by N periods.
+        left, right = self.feature.get_extended_window_size()
+        return left + max(self.N, 0), right + max(-self.N, 0)
+
 
 # TODO:
 # support pair-wise rolling like `Slope(A, B, N)`
