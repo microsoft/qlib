@@ -1548,7 +1548,7 @@ class TResample(ElemOperator):
         self.func = func
 
     def __str__(self):
-        return "{}({},{})".format(type(self).__name__, self.feature, self.freq)
+        return f"{type(self).__name__}({self.feature},{self.freq!r},{self.func!r})"
 
     def _load_internal(self, instrument, start_index, end_index, *args):
         series = self.feature.load(instrument, start_index, end_index, *args)
