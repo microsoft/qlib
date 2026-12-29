@@ -146,6 +146,8 @@ class CalendarProvider(abc.ABC):
                 ) from index_e
         start_index = calendar_index[start_time]
         if end_time not in calendar_index:
+            if end_time < calendar[0]:
+                raise IndexError("`end_time` is earlier than the first calendar date")
             end_time = calendar[bisect.bisect_right(calendar, end_time) - 1]
         end_index = calendar_index[end_time]
         return start_time, end_time, start_index, end_index
