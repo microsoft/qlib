@@ -91,8 +91,8 @@ class DumpDataBase:
             if backup_dir is not None, backup qlib_dir to backup_dir
         freq: str, default "day"
             transaction frequency
-        max_workers: int, default None
-            number of threads
+        max_workers: int, default 16
+            maximum number of workers
         date_field_name: str, default "date"
             the name of the date field in the csv
         file_suffix: str, default ".csv"
@@ -416,8 +416,8 @@ class DumpDataUpdate(DumpDataBase):
             if backup_dir is not None, backup qlib_dir to backup_dir
         freq: str, default "day"
             transaction frequency
-        max_workers: int, default None
-            number of threads
+        max_workers: int, default 16
+            maximum number of workers
         date_field_name: str, default "date"
             the name of the date field in the csv
         file_suffix: str, default ".csv"
