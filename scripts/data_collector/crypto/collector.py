@@ -73,13 +73,13 @@ class CryptoCollector(BaseCollector):
         save_dir: str
             crypto save dir
         max_workers: int
-            workers, default 4
+            workers, default 1
         max_collector_count: int
             default 2
         delay: float
-            time.sleep(delay), default 0
+            time.sleep(delay), default 1
         interval: str
-            freq, value from [1min, 1d], default 1min
+            data frequency, default 1d
         start: str
             start datetime, default None
         end: str

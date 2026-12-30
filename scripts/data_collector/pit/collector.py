@@ -49,17 +49,17 @@ class PitCollector(BaseCollector):
         max_workers: int
             workers, default 1; Concurrent number, default is 1; when collecting data, it is recommended that max_workers be set to 1
         max_collector_count: int
-            default 2
+            default 1
         delay: float
             time.sleep(delay), default 0
         interval: str
-            freq, value from [1min, 1d], default 1d
+            data frequency, default quarterly
         start: str
             start datetime, default None
         end: str
             end datetime, default None
-        check_data_length: int
-            check data length, if not None and greater than 0, each symbol will be considered complete if its data length is greater than or equal to this value, otherwise it will be fetched again, the maximum number of fetches being (max_collector_count). By default None.
+        check_data_length: bool
+            False disables the minimum data length check (default).
         limit_nums: int
             using for debug, by default None
         symbol_regex: str

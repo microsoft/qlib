@@ -78,8 +78,8 @@ class DumpPitData:
             if backup_dir is not None, backup qlib_dir to backup_dir
         freq: str, default "quarterly"
             data frequency
-        max_workers: int, default None
-            number of threads
+        max_workers: int, default 16
+            maximum number of workers
         date_column_name: str, default "date"
             the name of the date field in the csv
         file_suffix: str, default ".csv"
