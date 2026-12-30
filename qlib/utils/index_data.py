@@ -164,8 +164,15 @@ class Index:
         KeyError:
             If the query item does not exist
         """
+        key = self._convert_type(item)
+        if isinstance(self.index_map, np.ndarray):
+            if isinstance(key, (bool, np.bool_)) or not isinstance(key, (int, np.integer)):
+                raise KeyError(f"{item} can't be found in {self}")
+            if key < 0 or key >= len(self.index_map):
+                raise KeyError(f"{item} can't be found in {self}")
+            return self.index_map[key]
         try:
-            return self.index_map[self._convert_type(item)]
+            return self.index_map[key]
         except IndexError as index_e:
             raise KeyError(f"{item} can't be found in {self}") from index_e
 
