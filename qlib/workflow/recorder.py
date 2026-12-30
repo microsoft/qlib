@@ -413,12 +413,12 @@ class MLflowRecorder(Recorder):
             else:
                 self.client.log_artifact(self.id, local_path, artifact_path)
         else:
-            temp_dir = Path(tempfile.mkdtemp()).resolve()
-            for name, data in kwargs.items():
-                path = temp_dir / name
-                Serializable.general_dump(data, path)
-                self.client.log_artifact(self.id, temp_dir / name, artifact_path)
-            shutil.rmtree(temp_dir)
+            with tempfile.TemporaryDirectory() as directory:
+                temp_dir = Path(directory).resolve()
+                for name, data in kwargs.items():
+                    path = temp_dir / name
+                    Serializable.general_dump(data, path)
+                    self.client.log_artifact(self.id, path, artifact_path)
 
     def load_object(self, name, unpickler=None, *, trusted=False):
         """
