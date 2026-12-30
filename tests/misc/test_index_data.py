@@ -145,6 +145,21 @@ class IndexDataTest(unittest.TestCase):
         self.assertEqual(np.mean(sd1), 2.5)
         self.assertEqual(sd1.mean(), 2.5)
 
+    def test_default_range_negative_label_lookup(self):
+        sd = idd.SingleData([10.0, 20.0, 30.0])
+        self.assertEqual(sd.loc[0], 10.0)
+        self.assertEqual(sd.loc[2], 30.0)
+        self.assertEqual(sd.iloc[-1], 30.0)
+        for bad in (-1, -3, 3, True, False):
+            with self.assertRaises(KeyError):
+                _ = sd.loc[bad]
+        reindexed = sd.reindex(idd.Index([-1, 0, 2, 3]), fill_value=-999.0)
+        np.testing.assert_array_equal(reindexed.values, np.array([-999.0, 10.0, 30.0, -999.0]))
+
+        # Explicit negative labels should continue to work
+        sd_neg = idd.SingleData([10.0, 20.0, 30.0], index=[-1, 0, 1])
+        self.assertEqual(sd_neg.loc[-1], 10.0)
+
 
 if __name__ == "__main__":
     unittest.main()
