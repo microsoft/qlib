@@ -36,7 +36,7 @@ class DataHealthChecker:
         self.large_step_threshold_price = large_step_threshold_price
         self.large_step_threshold_volume = large_step_threshold_volume
         self.missing_data_num = missing_data_num
-        self.qlib_dir = os.path.abspath(os.path.expanduser(qlib_dir))
+        self.qlib_dir = os.path.abspath(os.path.expanduser(qlib_dir)) if qlib_dir else None
 
         if csv_path:
             assert os.path.isdir(csv_path), f"{csv_path} should be a directory."
@@ -217,7 +217,7 @@ class DataHealthChecker:
         check_missing_factor_result = self.check_missing_factor()
         check_features_dir_case_result = self.check_features_dir_lowercase()
         if (
-            check_large_step_changes_result is not None
+            check_missing_data_result is not None
             or check_large_step_changes_result is not None
             or check_required_columns_result is not None
             or check_missing_factor_result is not None
