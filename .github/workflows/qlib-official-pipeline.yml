@@ -1,0 +1,149 @@
+name: Qlib official full pipeline (manual)
+
+# This workflow is deliberately manual-only. It is a preparation for an
+# explicitly authorized hosted run, not evidence that the run has happened.
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: "Type RUN_OFFICIAL_QLIB_TESTS to authorize this manual run"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  QLIB_COMMIT: 8a165037314818e6d6b93dc165841e5582063a74
+  PIP_CONSTRAINT: ${{ github.workspace }}/.github/ci/constraints.txt
+  MLFLOW_ALLOW_FILE_STORE: "true"
+  PYTHON_VERSION: "3.11"
+
+jobs:
+  official-pipeline:
+    name: Official Qlib pipeline at fixed main commit
+    runs-on: ubuntu-22.04
+    timeout-minutes: 720
+    permissions:
+      contents: read
+    env:
+      # Keep numerical libraries bounded on the single hosted runner.
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      NUMEXPR_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+
+    steps:
+      - name: Require explicit manual confirmation
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${{ inputs.confirm }}" = "RUN_OFFICIAL_QLIB_TESTS"
+
+      - name: Checkout fixed Qlib main snapshot
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: 8a165037314818e6d6b93dc165841e5582063a74
+          fetch-depth: 1
+          persist-credentials: false
+
+      - name: Verify checked commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$QLIB_COMMIT"
+
+      - name: Set up Python ${{ env.PYTHON_VERSION }}
+        uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+
+      - name: Create isolated Python environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -c "import os, pathlib, venv; root = pathlib.Path(os.environ['RUNNER_TEMP']) / 'qlib-venv'; venv.create(root, with_pip=True); scripts = root / 'bin'; pathlib.Path(os.environ['GITHUB_PATH']).open('a').write(str(scripts) + '\\n'); pathlib.Path(os.environ['GITHUB_ENV']).open('a').write('VIRTUAL_ENV=' + str(root) + '\\n')"
+
+      - name: Update pip in isolated environment
+        shell: bash
+        run: python -m pip install --upgrade pip
+
+      - name: Install official Ubuntu CPU PyTorch wheel
+        shell: bash
+        run: python -m pip install torch --extra-index-url https://download.pytorch.org/whl/cpu
+
+      - name: Install Qlib source test dependencies
+        shell: bash
+        env:
+          # Matches the Linux slow-source CI profile; no docs/lint matrix is implied.
+          CI_EXTRAS: dev,test,analysis,rl
+        run: make ci-install
+
+      - name: Verify dependency consistency and native modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip check
+          python -c "import torch; from qlib.contrib.model import pytorch_classes; from qlib.contrib.model.pytorch_general_nn import GeneralPTNN; from qlib.data.dataset import DatasetH, TSDatasetH; import qlib.data._libs.rolling, qlib.data._libs.expanding; assert pytorch_classes; print('test dependencies and native modules imported')"
+
+      - name: Download public Qlib test data
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Resolved by scripts/get_data.py through qlib.tests.data.GetData:
+          # https://github.com/SunsetWolf/qlib_dataset/releases/download/v2/qlib_data_simple_cn_1d_latest.zip
+          python scripts/get_data.py download_data \
+            --file_name v2/qlib_data_simple_cn_1d_latest.zip \
+            --target_dir "$HOME/.qlib/qlib_data/cn_data_simple" \
+            --delete_old False
+          test -f "$HOME/.qlib/qlib_data/cn_data_simple/calendars/day.txt"
+
+      - name: Run official test_all_pipeline slow tests with JUnit
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/qlib-artifacts"
+          # The upstream test file is executed unchanged. Any trusted artifact
+          # loading is controlled by the upstream test call sites; this workflow
+          # does not globally relax Qlib's restricted-loading policy.
+          test -f tests/test_all_pipeline.py
+          python -m pytest tests/test_all_pipeline.py \
+            -m slow \
+            --durations=0 \
+            --junitxml="$RUNNER_TEMP/qlib-artifacts/test-all-pipeline.xml"
+
+      - name: Capture dependency inventory
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/qlib-artifacts"
+          python -m pip freeze > "$RUNNER_TEMP/qlib-artifacts/pip-freeze.txt"
+
+      - name: Write hosted-run acceptance scope
+        if: ${{ always() }}
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/qlib-artifacts"
+          cat > "$RUNNER_TEMP/qlib-artifacts/acceptance-scope.md" <<'EOF'
+          # Hosted-run acceptance scope
+
+          - This workflow is `workflow_dispatch` only and must be explicitly authorized by the repository owner.
+          - It checks out Qlib main commit `8a165037314818e6d6b93dc165841e5582063a74`.
+          - It runs one Ubuntu 22.04 / Python 3.11 source environment with a 720-minute timeout.
+          - It uses Qlib's official source-test dependency profile, `PIP_CONSTRAINT`, and `MLFLOW_ALLOW_FILE_STORE=true`.
+          - It downloads only the public Qlib simple daily archive required by `TestAutoData`; no FTShare data, SDK, credentials, or secrets are used.
+          - It runs `tests/test_all_pipeline.py` with `pytest -m slow` and emits JUnit XML.
+          - This is not the official 75-job source/slow/PyPI matrix and does not cover Windows/MSVC, macOS, or Python 3.12.
+          - Native Cython modules are built by `make ci-install` on Ubuntu; Windows/MSVC behavior remains a separate acceptance question.
+          - MLflow uses the explicitly enabled local file backend; this does not establish hosted-service or concurrent-store correctness.
+          - No Qlib trust policy is changed by the workflow; upstream `trusted=True` call sites remain upstream code decisions.
+          - A successful future run is evidence for this hosted environment only, not Qlib maintainer acceptance or endorsement.
+          EOF
+
+      - name: Upload JUnit and acceptance artifacts
+        if: ${{ always() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: qlib-official-pipeline-results
+          path: ${{ runner.temp }}/qlib-artifacts/
+          if-no-files-found: warn

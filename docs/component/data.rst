@@ -197,6 +197,22 @@ After conversion, users can find their Qlib format data in the directory `~/.qli
     In the convention of `Qlib` data processing, `open, close, high, low, volume, money and factor` will be set to NaN if the stock is suspended.
     If you want to use your own alpha-factor which can't be calculate by OCHLV, like PE, EPS and so on, you could add it to the CSV or Parquet files with OHCLV together and then dump it to the Qlib format data.
 
+External Data Adapters
+----------------------
+
+Qlib can also be used with external, community-maintained data adapters. Source-specific authentication, licensing terms, transport code, and field mappings should remain outside the Qlib repository. Users are responsible for obtaining source access under the applicable terms; API keys and raw market-data payloads should not be committed to Qlib.
+
+A source adapter can follow the existing file-based path:
+
+1. Fetch authorized source data into CSV or Parquet files.
+2. Document symbol, date, price, volume, amount, adjustment-factor, and missing-data semantics.
+3. Convert the files with ``scripts/dump_bin.py``.
+4. Initialize Qlib with ``qlib.init(provider_uri=...)`` and verify the resulting calendar, instruments, features, and data-health diagnostics.
+
+This path reuses Qlib's existing CSV/Parquet and local-provider contracts. It does not require a source-specific provider API, and it does not by itself guarantee point-in-time membership, survivorship-free history, or any financial outcome.
+
+As one community reference point, the unofficial `CaptainChuan/ftshare-qlib <https://github.com/CaptainChuan/ftshare-qlib>`_ project provides an external FtShare adapter focused on user-authorized observations. The link is an example of an external implementation only; it does not imply that the project is part of Qlib, maintained by Qlib, or endorsed by Qlib.
+
 Checking the health of the data
 -------------------------------
 
