@@ -292,7 +292,14 @@ class LocIndexer:
             int_indexing.append(_indexing)
 
         # 2) select data and index
-        new_data = self._bind_id.data[tuple(int_indexing)]
+        # NumPy pairs advanced indices elementwise. Row and column selectors
+        # are independent here, so form their Cartesian product for the data
+        # while keeping the one-dimensional selectors for the axis labels.
+        if len(int_indexing) == 2 and all(isinstance(i, (list, np.ndarray)) for i in int_indexing):
+            data_key = np.ix_(*int_indexing)
+        else:
+            data_key = tuple(int_indexing)
+        new_data = self._bind_id.data[data_key]
         # return directly if it is scalar
         if new_data.ndim == 0:
             return new_data
