@@ -132,6 +132,30 @@ class IndexDataTest(unittest.TestCase):
         # sd2 = idd.SingleData([1, 2, 3, 4], index=["foo", "bar", "f", "g"])
         # 2 * sd2
 
+    def test_vector_reductions_with_axis(self):
+        values = idd.SingleData([2.0, np.nan, 6.0], ["a", "b", "c"])
+        for reduce, expected in ((np.sum, 8.0), (np.mean, 4.0)):
+            for axis in (None, 0, -1):
+                self.assertEqual(reduce(values, axis=axis), expected)
+            with self.assertRaises(ValueError):
+                reduce(values, axis=1)
+
+        panel = idd.MultiData([[2.0, np.nan], [6.0, 4.0]], ["a", "b"], ["x", "y"])
+        self.assertEqual(panel.sum(axis=0).loc["x"], 8.0)
+        self.assertEqual(panel.mean(axis=1).loc["b"], 5.0)
+
+    def test_panel_reductions_with_negative_axes(self):
+        panel = idd.MultiData([[2.0, np.nan, 1.0], [6.0, 4.0, 3.0]], ["a", "b"], ["x", "y", "z"])
+        for reduce in (np.sum, np.mean):
+            for negative, positive in ((-1, 1), (-2, 0)):
+                with self.subTest(reduction=reduce.__name__, axis=negative):
+                    actual = reduce(panel, axis=negative)
+                    expected = reduce(panel, axis=positive)
+                    self.assertEqual(actual.index.tolist(), expected.index.tolist())
+                    np.testing.assert_array_equal(actual.data, expected.data)
+            with self.assertRaises(ValueError):
+                reduce(panel, axis=-3)
+
     def test_squeeze(self):
         sd1 = idd.SingleData([1, 2, 3, 4], index=["foo", "bar", "f", "g"])
         # automatically squeezing
