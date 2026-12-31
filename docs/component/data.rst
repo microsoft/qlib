@@ -211,7 +211,7 @@ A source adapter can follow the existing file-based path:
 
 This path reuses Qlib's existing CSV/Parquet and local-provider contracts. It does not require a source-specific provider API, and it does not by itself guarantee point-in-time membership, survivorship-free history, or any financial outcome.
 
-As one community reference point, the unofficial `CaptainChuan/ftshare-qlib <https://github.com/CaptainChuan/ftshare-qlib>`_ project provides an external FTShare adapter focused on user-authorized observations. The link is an example of an external implementation only; it does not imply that the project is part of Qlib, maintained by Qlib, or endorsed by Qlib.
+As one community reference point, the unofficial `CaptainChuan/ftshare-qlib <https://github.com/CaptainChuan/ftshare-qlib>`_ project provides an external FtShare adapter focused on user-authorized observations. The link is an example of an external implementation only; it does not imply that the project is part of Qlib, maintained by Qlib, or endorsed by Qlib.
 
 Checking the health of the data
 -------------------------------
