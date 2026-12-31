@@ -6,6 +6,18 @@ import unittest
 
 
 class IndexDataTest(unittest.TestCase):
+    def test_vector_reductions_with_axis(self):
+        values = idd.SingleData([2.0, np.nan, 6.0], ["a", "b", "c"])
+        for reduce, expected in ((np.sum, 8.0), (np.mean, 4.0)):
+            for axis in (None, 0, -1):
+                self.assertEqual(reduce(values, axis=axis), expected)
+            with self.assertRaises(ValueError):
+                reduce(values, axis=1)
+
+        panel = idd.MultiData([[2.0, np.nan], [6.0, 4.0]], ["a", "b"], ["x", "y"])
+        self.assertEqual(panel.sum(axis=0).loc["x"], 8.0)
+        self.assertEqual(panel.mean(axis=1).loc["b"], 5.0)
+
     def test_index_single_data(self):
         # Auto broadcast for scalar
         sd = idd.SingleData(0, index=["foo", "bar"])
