@@ -144,6 +144,18 @@ class IndexDataTest(unittest.TestCase):
         self.assertEqual(panel.sum(axis=0).loc["x"], 8.0)
         self.assertEqual(panel.mean(axis=1).loc["b"], 5.0)
 
+    def test_panel_reductions_with_negative_axes(self):
+        panel = idd.MultiData([[2.0, np.nan, 1.0], [6.0, 4.0, 3.0]], ["a", "b"], ["x", "y", "z"])
+        for reduce in (np.sum, np.mean):
+            for negative, positive in ((-1, 1), (-2, 0)):
+                with self.subTest(reduction=reduce.__name__, axis=negative):
+                    actual = reduce(panel, axis=negative)
+                    expected = reduce(panel, axis=positive)
+                    self.assertEqual(actual.index.tolist(), expected.index.tolist())
+                    np.testing.assert_array_equal(actual.data, expected.data)
+            with self.assertRaises(ValueError):
+                reduce(panel, axis=-3)
+
     def test_squeeze(self):
         sd1 = idd.SingleData([1, 2, 3, 4], index=["foo", "bar", "f", "g"])
         # automatically squeezing

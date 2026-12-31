@@ -479,14 +479,14 @@ class IndexData(metaclass=index_data_ops_creator):
             return np.nansum(self.data)
         if axis is None:
             return np.nansum(self.data)
-        elif axis == 0:
+        elif axis in (0, -2):
             tmp_data = np.nansum(self.data, axis=0)
             return SingleData(tmp_data, self.columns)
-        elif axis == 1:
+        elif axis in (1, -1):
             tmp_data = np.nansum(self.data, axis=1)
             return SingleData(tmp_data, self.index)
         else:
-            raise ValueError(f"axis must be None, 0 or 1")
+            raise ValueError("axis must be None, -2, -1, 0 or 1 for two-dimensional data")
 
     def mean(self, axis=None, dtype=None, out=None):
         assert out is None and dtype is None, "`out` is just for compatible with numpy's aggregating function"
@@ -496,14 +496,14 @@ class IndexData(metaclass=index_data_ops_creator):
             return np.nanmean(self.data)
         if axis is None:
             return np.nanmean(self.data)
-        elif axis == 0:
+        elif axis in (0, -2):
             tmp_data = np.nanmean(self.data, axis=0)
             return SingleData(tmp_data, self.columns)
-        elif axis == 1:
+        elif axis in (1, -1):
             tmp_data = np.nanmean(self.data, axis=1)
             return SingleData(tmp_data, self.index)
         else:
-            raise ValueError(f"axis must be None, 0 or 1")
+            raise ValueError("axis must be None, -2, -1, 0 or 1 for two-dimensional data")
 
     def isna(self):
         return self.__class__(np.isnan(self.data), *self.indices)
