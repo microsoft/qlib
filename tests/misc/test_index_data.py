@@ -6,6 +6,21 @@ import unittest
 
 
 class IndexDataTest(unittest.TestCase):
+    def test_duplicate_labels_resolve_to_first_occurrence(self):
+        series = idd.SingleData([10, 20, 30, 40], index=["b", "a", "b", "a"])
+        self.assertEqual(series.index.index("b"), 0)
+        self.assertEqual(series.loc["a"], 20)
+        np.testing.assert_array_equal(series.loc[np.array(["b", "a"])].data, [10, 20])
+        series.sort_index()
+        np.testing.assert_array_equal(series.data, [20, 40, 10, 30])
+        self.assertEqual(series.loc["b"], 10)
+
+    def test_duplicate_timestamp_lookup(self):
+        days = np.array(["2025-04-03", "2025-04-04", "2025-04-03"], dtype="datetime64[D]")
+        series = idd.SingleData([3, 4, 5], index=days)
+        self.assertEqual(series.loc[pd.Timestamp("2025-04-03")], 3)
+        self.assertEqual(series.index.index(np.datetime64("2025-04-03", "ns")), 0)
+
     def test_index_single_data(self):
         # Auto broadcast for scalar
         sd = idd.SingleData(0, index=["foo", "bar"])

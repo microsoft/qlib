@@ -116,7 +116,9 @@ class Index:
                 raise TypeError("All elements in idx_list must be of the same datetime64 precision")
             self.idx_list = np.array(idx_list)
             # NOTE: only the first appearance is indexed
-            self.index_map = dict(zip(self.idx_list, range(len(self))))
+            self.index_map = {}
+            for position, label in enumerate(self.idx_list):
+                self.index_map.setdefault(label, position)
             self._is_sorted = False
 
     def __getitem__(self, i: int):
@@ -193,7 +195,7 @@ class Index:
         Tuple["Index", np.ndarray]:
             the sorted Index and the changed index
         """
-        sorted_idx = np.argsort(self.idx_list)
+        sorted_idx = np.argsort(self.idx_list, kind="stable")
         idx = Index(self.idx_list[sorted_idx])
         idx._is_sorted = True
         return idx, sorted_idx
