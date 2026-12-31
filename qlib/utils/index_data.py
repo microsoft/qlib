@@ -242,13 +242,27 @@ class LocIndexer:
         slice:
             the integer based slicing
         """
+        if indexing.step is not None and indexing.step < 0:
+            # Label bounds are inclusive. Walking backwards starts at the
+            # right edge and stops just before the leftmost matching label.
+            if index.is_sorted():
+                start = len(index) if indexing.start is None else bisect.bisect_right(index, indexing.start)
+                stop = 0 if indexing.stop is None else bisect.bisect_left(index, indexing.stop)
+            else:
+                start = len(index) if indexing.start is None else index.index(indexing.start) + 1
+                stop = 0 if indexing.stop is None else index.index(indexing.stop)
+            if start <= stop:
+                return slice(0, 0, indexing.step)
+            # A positional stop of -1 refers to the last item, not before the first.
+            return slice(start - 1, stop - 1 if stop else None, indexing.step)
+
         if index.is_sorted():
             int_start = None if indexing.start is None else bisect.bisect_left(index, indexing.start)
             int_stop = None if indexing.stop is None else bisect.bisect_right(index, indexing.stop)
         else:
             int_start = None if indexing.start is None else index.index(indexing.start)
             int_stop = None if indexing.stop is None else index.index(indexing.stop) + 1
-        return slice(int_start, int_stop)
+        return slice(int_start, int_stop, indexing.step)
 
     def __getitem__(self, indexing):
         """
