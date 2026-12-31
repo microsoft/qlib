@@ -106,7 +106,8 @@ jobs:
           # The upstream test file is executed unchanged. Any trusted artifact
           # loading is controlled by the upstream test call sites; this workflow
           # does not globally relax Qlib's restricted-loading policy.
-          python -m pytest qlib/tests/test_all_pipeline.py \
+          test -f tests/test_all_pipeline.py
+          python -m pytest tests/test_all_pipeline.py \
             -m slow \
             --durations=0 \
             --junitxml="$RUNNER_TEMP/qlib-artifacts/test-all-pipeline.xml"
@@ -131,7 +132,7 @@ jobs:
           - It runs one Ubuntu 22.04 / Python 3.11 source environment with a 720-minute timeout.
           - It uses Qlib's official source-test dependency profile, `PIP_CONSTRAINT`, and `MLFLOW_ALLOW_FILE_STORE=true`.
           - It downloads only the public Qlib simple daily archive required by `TestAutoData`; no FTShare data, SDK, credentials, or secrets are used.
-          - It runs `qlib/tests/test_all_pipeline.py` with `pytest -m slow` and emits JUnit XML.
+          - It runs `tests/test_all_pipeline.py` with `pytest -m slow` and emits JUnit XML.
           - This is not the official 75-job source/slow/PyPI matrix and does not cover Windows/MSVC, macOS, or Python 3.12.
           - Native Cython modules are built by `make ci-install` on Ubuntu; Windows/MSVC behavior remains a separate acceptance question.
           - MLflow uses the explicitly enabled local file backend; this does not establish hosted-service or concurrent-store correctness.
