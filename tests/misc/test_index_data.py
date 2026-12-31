@@ -61,32 +61,6 @@ class IndexDataTest(unittest.TestCase):
 
         print(sd.loc[:, "g":])
 
-    def test_loc_respects_label_slice_steps(self):
-        values = idd.SingleData([10, 20, 30, 40, 50], index=list("daebc"))
-        self.assertEqual(values.loc["d":"c":2].index.tolist(), list("dec"))
-        backwards = values.loc["c":"d":-2]
-        self.assertEqual(backwards.index.tolist(), list("ced"))
-        np.testing.assert_array_equal(backwards.data, [50, 30, 10])
-        with self.assertRaises(ValueError):
-            _ = values.loc[::0]
-
-    def test_loc_reverse_with_sorted_inexact_bounds(self):
-        values = idd.SingleData([1, 2, 3, 4], index=[10, 20, 30, 40])
-        values.sort_index()
-        for selection in (slice(39, 11, -1), slice(5, None, -1), slice(None, 41, -1), slice(40, 10, -3)):
-            with self.subTest(selection=selection):
-                expected = pd.Series(values.data, index=values.index.tolist()).loc[selection]
-                actual = values.loc[selection]
-                self.assertEqual(actual.index.tolist(), expected.index.tolist())
-                np.testing.assert_array_equal(actual.data, expected.values)
-
-    def test_loc_steps_across_both_dimensions(self):
-        panel = idd.MultiData(np.arange(20).reshape(4, 5))
-        result = panel.loc[::-1, 1:4:2]
-        self.assertEqual(result.index.tolist(), [3, 2, 1, 0])
-        self.assertEqual(result.columns.tolist(), [1, 3])
-        np.testing.assert_array_equal(result.data, panel.data[::-1, 1:5:2])
-
     def test_sorting(self):
         sd = idd.MultiData(np.arange(4).reshape(2, 2), index=["foo", "bar"], columns=["f", "g"])
         print(sd)
@@ -137,6 +111,32 @@ class IndexDataTest(unittest.TestCase):
         timeindex[1] = (np.datetime64("2024-06-21T00:00:00.00"),)
         with self.assertRaises(TypeError):
             sd = idd.SingleData([1, 2, 3], index=timeindex)
+
+    def test_loc_respects_label_slice_steps(self):
+        values = idd.SingleData([10, 20, 30, 40, 50], index=list("daebc"))
+        self.assertEqual(values.loc["d":"c":2].index.tolist(), list("dec"))
+        backwards = values.loc["c":"d":-2]
+        self.assertEqual(backwards.index.tolist(), list("ced"))
+        np.testing.assert_array_equal(backwards.data, [50, 30, 10])
+        with self.assertRaises(ValueError):
+            _ = values.loc[::0]
+
+    def test_loc_reverse_with_sorted_inexact_bounds(self):
+        values = idd.SingleData([1, 2, 3, 4], index=[10, 20, 30, 40])
+        values.sort_index()
+        for selection in (slice(39, 11, -1), slice(5, None, -1), slice(None, 41, -1), slice(40, 10, -3)):
+            with self.subTest(selection=selection):
+                expected = pd.Series(values.data, index=values.index.tolist()).loc[selection]
+                actual = values.loc[selection]
+                self.assertEqual(actual.index.tolist(), expected.index.tolist())
+                np.testing.assert_array_equal(actual.data, expected.values)
+
+    def test_loc_steps_across_both_dimensions(self):
+        panel = idd.MultiData(np.arange(20).reshape(4, 5))
+        result = panel.loc[::-1, 1:4:2]
+        self.assertEqual(result.index.tolist(), [3, 2, 1, 0])
+        self.assertEqual(result.columns.tolist(), [1, 3])
+        np.testing.assert_array_equal(result.data, panel.data[::-1, 1:5:2])
 
     def test_ops(self):
         sd1 = idd.SingleData([1, 2, 3, 4], index=["foo", "bar", "f", "g"])
