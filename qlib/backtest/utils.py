@@ -150,17 +150,20 @@ class TradeCalendarManager:
         # potential performance issue
         assert self.level_infra is not None
 
-        day_start = pd.Timestamp(self.start_time.date())
-        day_end = epsilon_change(day_start + pd.Timedelta(days=1))
         freq = self.level_infra.get("common_infra").get("trade_exchange").freq
-        _, _, day_start_idx, _ = Cal.locate_index(day_start, day_end, freq=freq)
 
         if rtype == "full":
             _, _, start_idx, end_index = Cal.locate_index(self.start_time, self.end_time, freq=freq)
+            day_start = pd.Timestamp(self.start_time.date())
         elif rtype == "step":
-            _, _, start_idx, end_index = Cal.locate_index(*self.get_step_time(), freq=freq)
+            step_start, step_end = self.get_step_time()
+            _, _, start_idx, end_index = Cal.locate_index(step_start, step_end, freq=freq)
+            day_start = pd.Timestamp(step_start.date())
         else:
             raise ValueError(f"This type of input {rtype} is not supported")
+
+        day_end = epsilon_change(day_start + pd.Timedelta(days=1))
+        _, _, day_start_idx, _ = Cal.locate_index(day_start, day_end, freq=freq)
 
         return start_idx - day_start_idx, end_index - day_start_idx
 
