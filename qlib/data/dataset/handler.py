@@ -351,7 +351,7 @@ class DataHandler(DataHandlerABC):
             cur_date (pd.Timestamp or str): current date
             periods (int): number of periods
         """
-        trading_dates = self._data.index.unique(level="datetime")
+        trading_dates = self._data.index.unique(level="datetime").sort_values()
         cur_loc = trading_dates.get_loc(cur_date)
         pre_loc = cur_loc - periods + 1
         if pre_loc < 0:
@@ -371,7 +371,7 @@ class DataHandler(DataHandlerABC):
             min_periods (int): minimum periods for sliced dataframe.
             kwargs (dict): will be passed to `self.fetch`.
         """
-        trading_dates = self._data.index.unique(level="datetime")
+        trading_dates = self._data.index.unique(level="datetime").sort_values()
         if min_periods is None:
             min_periods = periods
         for cur_date in trading_dates[min_periods:]:
