@@ -1444,7 +1444,7 @@ class PairRolling(ExpressionOps):
             right_br = self.feature_right.get_longest_back_rolling()
         else:
             right_br = 0
-        return max(left_br, right_br)
+        return max(left_br, right_br) + self.N - 1
 
     def get_extended_window_size(self):
         if isinstance(self.feature_left, Expression):
@@ -1459,7 +1459,7 @@ class PairRolling(ExpressionOps):
             get_module_logger(self.__class__.__name__).warning(
                 "The PairRolling(ATTR, 0) will not be accurately calculated"
             )
-            return -np.inf, max(lr, rr)
+            return max(ll, rl), max(lr, rr)
         else:
             return max(ll, rl) + self.N - 1, max(lr, rr)
 
@@ -1491,10 +1491,12 @@ class Corr(PairRolling):
         # NOTE: Load uses MemCache, so calling load again will not cause performance degradation
         series_left = self.feature_left.load(instrument, start_index, end_index, *args)
         series_right = self.feature_right.load(instrument, start_index, end_index, *args)
-        res.loc[
-            np.isclose(series_left.rolling(self.N, min_periods=1).std(), 0, atol=2e-05)
-            | np.isclose(series_right.rolling(self.N, min_periods=1).std(), 0, atol=2e-05)
-        ] = np.nan
+
+        def is_constant(series):
+            window = series.expanding(min_periods=1) if self.N == 0 else series.rolling(self.N, min_periods=1)
+            return np.isclose(window.std(), 0, atol=2e-05)
+
+        res.loc[is_constant(series_left) | is_constant(series_right)] = np.nan
         return res
 
 
