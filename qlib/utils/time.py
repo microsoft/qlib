@@ -90,22 +90,28 @@ def is_single_value(start_time, end_time, freq, region: str = REG_CN):
     if region == REG_CN:
         if end_time - start_time < freq:
             return True
-        if start_time.hour == 11 and start_time.minute == 29 and start_time.second == 0:
+        if (
+            start_time.hour == 11
+            and start_time.minute == 29
+            and start_time.second == 0
+            and start_time.date() == end_time.date()
+            and end_time.time() < CN_TIME[2].time()
+        ):
             return True
         if start_time.hour == 14 and start_time.minute == 59 and start_time.second == 0:
-            return True
+            return start_time.date() == end_time.date()
         return False
     elif region == REG_TW:
         if end_time - start_time < freq:
             return True
         if start_time.hour == 13 and start_time.minute >= 25 and start_time.second == 0:
-            return True
+            return start_time.date() == end_time.date()
         return False
     elif region == REG_US:
         if end_time - start_time < freq:
             return True
         if start_time.hour == 15 and start_time.minute == 59 and start_time.second == 0:
-            return True
+            return start_time.date() == end_time.date()
         return False
     else:
         raise NotImplementedError(f"please implement the is_single_value func for {region}")
