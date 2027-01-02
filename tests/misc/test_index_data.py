@@ -69,6 +69,38 @@ class IndexDataTest(unittest.TestCase):
         print(sd)
         print(sd.loc[:"c"])
 
+    def test_two_axis_array_selection(self):
+        panel = idd.MultiData(np.arange(12).reshape(3, 4), index=list("abc"), columns=list("wxyz"))
+        by_label = panel.loc[np.array(["c", "a"]), np.array(["z", "x"])]
+        self.assertIsInstance(by_label, idd.MultiData)
+        np.testing.assert_array_equal(by_label.data, [[11, 9], [3, 1]])
+        self.assertEqual(by_label.index.tolist(), ["c", "a"])
+        self.assertEqual(by_label.columns.tolist(), ["z", "x"])
+
+        by_position = panel.iloc[np.array([2, 0]), np.array([3, 1, 1])]
+        np.testing.assert_array_equal(by_position.data, [[11, 9, 9], [3, 1, 1]])
+        self.assertEqual(by_position.columns.tolist(), ["z", "x", "x"])
+
+    def test_two_axis_boolean_selection(self):
+        panel = idd.MultiData(np.arange(12).reshape(3, 4))
+        selected = panel.loc[np.array([True, False, True]), np.array([False, True, False, True])]
+        np.testing.assert_array_equal(selected.data, [[1, 3], [9, 11]])
+        self.assertEqual(selected.index.tolist(), [0, 2])
+        self.assertEqual(selected.columns.tolist(), [1, 3])
+
+    def test_two_axis_empty_selection(self):
+        panel = idd.MultiData(np.arange(6).reshape(3, 2), index=list("abc"), columns=list("xy"))
+        no_columns = panel.loc[np.array(["c", "a"]), np.array([False, False])]
+        self.assertEqual(no_columns.data.shape, (2, 0))
+        self.assertEqual(no_columns.index.tolist(), ["c", "a"])
+        self.assertTrue(no_columns.empty)
+
+        no_rows = panel.iloc[[], [1, 0]]
+        self.assertEqual(no_rows.data.shape, (0, 2))
+        self.assertEqual(no_rows.columns.tolist(), ["y", "x"])
+        self.assertTrue(no_rows.empty)
+        self.assertFalse(panel.empty)
+
     def test_corner_cases(self):
         sd = idd.MultiData([[1, 2], [3, np.nan]], index=["foo", "bar"], columns=["f", "g"])
         print(sd)
