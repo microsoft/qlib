@@ -61,6 +61,14 @@ class IndexDataTest(unittest.TestCase):
 
         print(sd.loc[:, "g":])
 
+    def test_sorting(self):
+        sd = idd.MultiData(np.arange(4).reshape(2, 2), index=["foo", "bar"], columns=["f", "g"])
+        print(sd)
+        sd.sort_index()
+
+        print(sd)
+        print(sd.loc[:"c"])
+
     def test_two_axis_array_selection(self):
         panel = idd.MultiData(np.arange(12).reshape(3, 4), index=list("abc"), columns=list("wxyz"))
         by_label = panel.loc[np.array(["c", "a"]), np.array(["z", "x"])]
@@ -80,13 +88,18 @@ class IndexDataTest(unittest.TestCase):
         self.assertEqual(selected.index.tolist(), [0, 2])
         self.assertEqual(selected.columns.tolist(), [1, 3])
 
-    def test_sorting(self):
-        sd = idd.MultiData(np.arange(4).reshape(2, 2), index=["foo", "bar"], columns=["f", "g"])
-        print(sd)
-        sd.sort_index()
+    def test_two_axis_empty_selection(self):
+        panel = idd.MultiData(np.arange(6).reshape(3, 2), index=list("abc"), columns=list("xy"))
+        no_columns = panel.loc[np.array(["c", "a"]), np.array([False, False])]
+        self.assertEqual(no_columns.data.shape, (2, 0))
+        self.assertEqual(no_columns.index.tolist(), ["c", "a"])
+        self.assertTrue(no_columns.empty)
 
-        print(sd)
-        print(sd.loc[:"c"])
+        no_rows = panel.iloc[[], [1, 0]]
+        self.assertEqual(no_rows.data.shape, (0, 2))
+        self.assertEqual(no_rows.columns.tolist(), ["y", "x"])
+        self.assertTrue(no_rows.empty)
+        self.assertFalse(panel.empty)
 
     def test_corner_cases(self):
         sd = idd.MultiData([[1, 2], [3, np.nan]], index=["foo", "bar"], columns=["f", "g"])

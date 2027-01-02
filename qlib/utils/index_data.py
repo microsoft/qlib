@@ -526,7 +526,7 @@ class IndexData(metaclass=index_data_ops_creator):
 
     @property
     def empty(self):
-        return len(self.data) == 0
+        return self.data.size == 0
 
     @property
     def values(self):
