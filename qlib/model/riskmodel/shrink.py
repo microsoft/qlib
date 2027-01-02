@@ -21,7 +21,7 @@ class ShrinkCovEstimator(RiskModel):
         - `const_var` [1][4][5]: assume stocks have the same constant variance and zero correlation.
         - `const_corr` [2][6]: assume stocks have different variance but equal correlation.
         - `single_factor` [3][7]: assume single factor model as the shrinking target.
-        - np.ndarray: provide the shrinking targets directly.
+        - np.ndarray: provide a covariance matrix matching the sample covariance shape and a numeric alpha.
 
     Note:
         - The optimal shrinking parameter depends on the selection of the shrinking target.
@@ -77,7 +77,8 @@ class ShrinkCovEstimator(RiskModel):
                 self.TGT_SINGLE_FACTOR,
             ], f"shrinking target `{target} is not supported"
         elif isinstance(target, np.ndarray):
-            pass
+            if isinstance(alpha, str):
+                raise NotImplementedError("custom shrinkage targets require a numeric alpha")
         else:
             raise TypeError("invalid argument type for `target`")
         if alpha == self.SHR_OAS and target != self.TGT_CONST_VAR:
@@ -104,13 +105,16 @@ class ShrinkCovEstimator(RiskModel):
 
     def _get_shrink_target(self, X: np.ndarray, S: np.ndarray) -> np.ndarray:
         """get shrinking target `F`"""
+        if isinstance(self.target, np.ndarray):
+            if self.target.shape != S.shape:
+                raise ValueError(f"target shape {self.target.shape} must match sample covariance shape {S.shape}")
+            # The shrinkage step scales F in place. Keep the caller's matrix unchanged.
+            return self.target.astype(np.result_type(S, self.target))
         if self.target == self.TGT_CONST_VAR:
             return self._get_shrink_target_const_var(X, S)
         if self.target == self.TGT_CONST_CORR:
             return self._get_shrink_target_const_corr(X, S)
-        if self.target == self.TGT_SINGLE_FACTOR:
-            return self._get_shrink_target_single_factor(X, S)
-        return self.target
+        return self._get_shrink_target_single_factor(X, S)
 
     def _get_shrink_target_const_var(self, X: np.ndarray, S: np.ndarray) -> np.ndarray:
         """get shrinking target with constant variance
